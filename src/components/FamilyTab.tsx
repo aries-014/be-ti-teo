@@ -1,20 +1,27 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
   Eye,
+  KeyRound,
   Link2,
+  Loader2,
   Lock,
+  MessageCircleHeart,
   MessageSquareShare,
   Phone,
   Plus,
+  RefreshCw,
+  Send,
   Share2,
   Trash2,
   UserPlus,
   Users,
+  Wifi,
 } from 'lucide-react';
 import type {
   FamilyMember,
+  FamilyMessage,
   FamilyRole,
   FamilySharedSnapshot,
   FamilyShareSettings,
@@ -25,22 +32,43 @@ import {
   buildFamilySnapshot,
   formatFamilySummaryText,
 } from '../utils/familyShare';
+import {
+  buildRoomInviteUrl,
+  extractRoomMembers,
+  extractRoomMessages,
+  fetchFamilyRoom,
+  generateRoomCode,
+  getOrCreateDeviceId,
+  normalizeRoomCode,
+  publishMomRoom,
+  sendFamilyMessage,
+} from '../utils/firebaseSync';
 
 interface FamilyTabProps {
   state: PregnancyAppState;
   onAddMember: (member: FamilyMember) => void;
   onDeleteMember: (id: string) => void;
   onUpdateShareSettings: (settings: FamilyShareSettings) => void;
+  onSetFamilyRoomCode: (roomCode: string | undefined) => void;
+  onSyncMembersFromRoom: (members: FamilyMember[]) => void;
   onPreviewSharedView: (snapshot: FamilySharedSnapshot) => void;
 }
 
 const ROLE_OPTIONS: FamilyRole[] = ['Bố của bé', 'Ông / Bà', 'Người thân chăm sóc'];
+
+const MOM_QUICK_CHIPS = [
+  '🌸 Hôm nay hai mẹ con thấy khỏe lắm!',
+  '👣 Bé vừa đạp nhiều lắm bố ơi!',
+  '🏥 Nhớ đồng hành cùng mẹ lịch khám tới nhé.',
+];
 
 export const FamilyTab: React.FC<FamilyTabProps> = ({
   state,
   onAddMember,
   onDeleteMember,
   onUpdateShareSettings,
+  onSetFamilyRoomCode,
+  onSyncMembersFromRoom,
   onPreviewSharedView,
 }) => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -48,20 +76,143 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
   const [memberRole, setMemberRole] = useState<FamilyRole>('Bố của bé');
   const [memberContact, setMemberContact] = useState('');
 
-  const [copiedType, setCopiedType] = useState<'link' | 'text' | null>(null);
+  const [copiedType, setCopiedType] = useState<'link' | 'text' | 'code' | null>(null);
   const [shareFeedback, setShareFeedback] = useState('');
 
+  const [roomLoading, setRoomLoading] = useState(false);
+  const [roomSyncing, setRoomSyncing] = useState(false);
+  const [roomError, setRoomError] = useState('');
+  const [showConnectExisting, setShowConnectExisting] = useState(false);
+  const [existingCodeInput, setExistingCodeInput] = useState('');
+  const [messages, setMessages] = useState<FamilyMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
+  const myDeviceId = useMemo(() => getOrCreateDeviceId(), []);
+  const syncMembersRef = useRef(onSyncMembersFromRoom);
+  syncMembersRef.current = onSyncMembersFromRoom;
+
   const settings = state.familyShareSettings;
+  const activeRoomCode = state.familyRoomCode;
 
   const snapshot = useMemo(() => buildFamilySnapshot(state), [state]);
-  const shareUrl = useMemo(
-    () => (snapshot ? buildShareUrl(snapshot) : ''),
-    [snapshot]
-  );
+  const shareUrl = useMemo(() => {
+    if (activeRoomCode) return buildRoomInviteUrl(activeRoomCode);
+    return snapshot ? buildShareUrl(snapshot) : '';
+  }, [activeRoomCode, snapshot]);
   const summaryText = useMemo(
     () => (snapshot ? formatFamilySummaryText(snapshot, shareUrl) : ''),
     [snapshot, shareUrl]
   );
+
+  const refreshRoom = useCallback(
+    async (silent = false) => {
+      if (!activeRoomCode) return;
+      if (!silent) setRoomSyncing(true);
+      try {
+        const room = await fetchFamilyRoom(activeRoomCode);
+        if (room) {
+          setMessages(extractRoomMessages(room));
+          const cloudMembers = extractRoomMembers(room);
+          if (cloudMembers.length > 0) {
+            syncMembersRef.current(cloudMembers);
+          }
+          setRoomError('');
+        }
+      } catch {
+        if (!silent) {
+          setRoomError('Chưa đồng bộ được với máy chủ. Kiểm tra kết nối mạng nhé.');
+        }
+      } finally {
+        if (!silent) setRoomSyncing(false);
+      }
+    },
+    [activeRoomCode]
+  );
+
+  useEffect(() => {
+    if (!activeRoomCode) {
+      setMessages([]);
+      return;
+    }
+    refreshRoom(false);
+    const interval = window.setInterval(() => {
+      refreshRoom(true);
+    }, 4000);
+    return () => window.clearInterval(interval);
+  }, [activeRoomCode, refreshRoom]);
+
+  const handleCreateRoom = async () => {
+    if (!snapshot) return;
+    setRoomLoading(true);
+    setRoomError('');
+    try {
+      const code = generateRoomCode();
+      const room = await publishMomRoom(code, snapshot, state.familyMembers);
+      onSetFamilyRoomCode(room.roomCode);
+      setMessages(extractRoomMessages(room));
+      setShareFeedback(
+        `Đã mở Phòng Gia Đình mã ${room.roomCode}! Hãy gửi link mời hoặc mã phòng cho Bố / Ông Bà.`
+      );
+    } catch {
+      setRoomError('Không thể tạo Phòng Gia Đình lúc này. Vui lòng kiểm tra kết nối mạng.');
+    } finally {
+      setRoomLoading(false);
+    }
+  };
+
+  const handleConnectExistingRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot) return;
+    const code = normalizeRoomCode(existingCodeInput);
+    if (!code) {
+      setRoomError('Vui lòng nhập mã phòng hợp lệ (VD: BTT-4829).');
+      return;
+    }
+    setRoomLoading(true);
+    setRoomError('');
+    try {
+      const existing = await fetchFamilyRoom(code);
+      if (!existing) {
+        setRoomError('Không tìm thấy phòng với mã này.');
+        return;
+      }
+      const updated = await publishMomRoom(code, snapshot, state.familyMembers);
+      onSetFamilyRoomCode(updated.roomCode);
+      const cloudMembers = extractRoomMembers(updated);
+      if (cloudMembers.length > 0) {
+        onSyncMembersFromRoom(cloudMembers);
+      }
+      setMessages(extractRoomMessages(updated));
+      setShowConnectExisting(false);
+      setExistingCodeInput('');
+      setShareFeedback(`Đã kết nối lại với Phòng Gia Đình ${updated.roomCode}!`);
+    } catch {
+      setRoomError('Lỗi kết nối tới Firebase. Vui lòng thử lại.');
+    } finally {
+      setRoomLoading(false);
+    }
+  };
+
+  const handleSendChat = async (textToSend?: string) => {
+    const content = (textToSend ?? chatInput).trim();
+    if (!activeRoomCode || !content || sendingChat) return;
+    setSendingChat(true);
+    setRoomError('');
+    try {
+      const msg = await sendFamilyMessage(
+        activeRoomCode,
+        state.profile?.momName || 'Mẹ bầu',
+        'Mẹ bầu',
+        content
+      );
+      setMessages((prev) => [...prev, msg]);
+      if (!textToSend) setChatInput('');
+    } catch {
+      setRoomError('Chưa gửi được tin nhắn. Vui lòng kiểm tra mạng.');
+    } finally {
+      setSendingChat(false);
+    }
+  };
 
   const handleAddMember = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,14 +229,16 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
     setShowAddForm(false);
   };
 
-  const copyToClipboard = async (content: string, kind: 'link' | 'text') => {
+  const copyToClipboard = async (content: string, kind: 'link' | 'text' | 'code') => {
     try {
       await navigator.clipboard.writeText(content);
       setCopiedType(kind);
       setShareFeedback(
-        kind === 'link'
-          ? 'Đã sao chép link chia sẻ! Bạn có thể dán gửi qua Zalo / Messenger cho người thân.'
-          : 'Đã sao chép bản tin cập nhật thai kỳ!'
+        kind === 'code'
+          ? `Đã sao chép mã phòng ${content}! Bố / Ông Bà chỉ cần nhập mã này khi mở app.`
+          : kind === 'link'
+            ? 'Đã sao chép link mời! Bạn có thể dán gửi qua Zalo / Messenger cho người thân.'
+            : 'Đã sao chép bản tin cập nhật thai kỳ!'
       );
       window.setTimeout(() => setCopiedType(null), 2500);
     } catch {
@@ -128,11 +281,213 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
               Gia đình cùng theo dõi
             </h2>
             <p className="text-xs text-[#6E5C63] mt-1 leading-relaxed">
-              Chia sẻ hành trình tuần thai, lịch khám và giỏ đồ đi sinh cho Bố, Ông Bà và người thân dễ dàng theo dõi.
+              Đồng bộ thành viên gia đình, tuần thai và nhắn tin trao đổi 2 chiều giữa điện thoại của Mẹ, Bố và Ông Bà.
             </p>
           </div>
         </div>
       </section>
+
+      {/* Live Firebase Family Sync Room */}
+      <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+            <Wifi className="w-4 h-4 text-[#7BAE9B]" />
+            Phòng Gia Đình Trực Tuyến
+          </h3>
+          {activeRoomCode && (
+            <button
+              type="button"
+              onClick={() => refreshRoom(false)}
+              disabled={roomSyncing}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EFF7F3] text-[#3F7A61] text-[11px] font-bold cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3 h-3 ${roomSyncing ? 'animate-spin' : ''}`} />
+              Đồng bộ
+            </button>
+          )}
+        </div>
+
+        {activeRoomCode ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 bg-[#EFF7F3] border border-[#CBE5D8] rounded-2xl px-3.5 py-2.5">
+              <div>
+                <p className="text-[10px] font-bold uppercase text-[#3F7A61]">
+                  Mã phòng của nhà mình
+                </p>
+                <p className="text-lg font-extrabold font-mono tracking-wider text-[#265643]">
+                  {activeRoomCode}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(activeRoomCode, 'code')}
+                  className="px-2.5 py-1.5 rounded-xl bg-white border border-[#CBE5D8] text-[#2F6A52] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {copiedType === 'code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedType === 'code' ? 'Đã chép' : 'Chép mã'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetFamilyRoomCode(undefined)}
+                  className="px-2 py-1.5 rounded-xl text-[11px] font-semibold text-[#8A777D] hover:text-[#D65D76] cursor-pointer"
+                >
+                  Ngắt
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] text-[#6E5C63] leading-relaxed">
+              Bố / Ông Bà chỉ cần mở link mời hoặc bấm chọn mục <span className="font-semibold">Người thân</span> khi mở app ngoài màn hình chính, nhập mã <span className="font-mono font-bold text-[#3D3136]">{activeRoomCode}</span> là tự động hiện thành viên và nhắn tin trao đổi 2 chiều ngay!
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            <p className="text-xs text-[#6E5C63] leading-relaxed">
+              Tạo phòng chung để tự động đồng bộ danh sách <span className="font-semibold">Thành viên gia đình</span>, cập nhật chỉ số của Mẹ và nhắn tin qua lại trực tiếp giữa nhiều điện thoại.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleCreateRoom}
+                disabled={roomLoading || !snapshot}
+                className="w-full py-2.5 px-3 rounded-2xl bg-[#7BAE9B] hover:bg-[#699C89] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {roomLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Đang tạo Phòng Gia Đình...
+                  </>
+                ) : (
+                  <>
+                    <Wifi className="w-4 h-4" />
+                    Tạo Phòng Gia Đình (Đồng bộ 2 chiều)
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowConnectExisting((v) => !v)}
+                className="w-full py-2 rounded-2xl bg-[#FAF6F4] hover:bg-[#F3EBE7] text-[#5D4B52] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {showConnectExisting ? 'Đóng nhập mã cũ' : 'Đã có mã phòng từ Safari / máy khác? Nhập lại'}
+              </button>
+            </div>
+
+            {showConnectExisting && (
+              <form onSubmit={handleConnectExistingRoom} className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={existingCodeInput}
+                  onChange={(e) => setExistingCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Nhập mã (VD: BTT-4829)"
+                  className="flex-1 px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-mono uppercase"
+                />
+                <button
+                  type="submit"
+                  disabled={roomLoading}
+                  className="px-3.5 py-2 rounded-xl bg-[#E87A90] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  Kết nối
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {roomError && (
+          <p className="text-xs text-[#C94A4A] bg-[#FDECEC] px-3 py-2 rounded-xl">{roomError}</p>
+        )}
+      </section>
+
+      {/* Two-way Family Chat (when room active) */}
+      {activeRoomCode && (
+        <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+              <MessageCircleHeart className="w-4 h-4 text-[#E87A90]" />
+              Trao đổi gia đình ({messages.length})
+            </h3>
+            <span className="text-[10px] font-semibold text-[#7BAE9B] bg-[#EFF7F3] px-2 py-0.5 rounded-full">
+              2 chiều trực tuyến
+            </span>
+          </div>
+
+          <div className="max-h-60 overflow-y-auto space-y-2 bg-[#FFFBF9] rounded-2xl p-3 border border-[#F5E7E3]">
+            {messages.length === 0 ? (
+              <p className="text-xs text-[#8A777D] text-center py-3">
+                Chưa có tin nhắn nào. Mẹ hãy gửi lời nhắn đầu tiên cho Bố và Ông Bà nhé!
+              </p>
+            ) : (
+              messages.map((msg) => {
+                const isMine = msg.senderDeviceId === myDeviceId || msg.senderRole === 'Mẹ bầu';
+                const timeStr = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                  >
+                    <span className="text-[10px] text-[#8A777D] mb-0.5 px-1">
+                      {msg.senderName} · {msg.senderRole} · {timeStr}
+                    </span>
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                        isMine
+                          ? 'bg-[#E87A90] text-white rounded-br-xs'
+                          : 'bg-white border border-[#EFE0DC] text-[#3D3136] rounded-bl-xs'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {MOM_QUICK_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => handleSendChat(chip)}
+                disabled={sendingChat}
+                className="text-[11px] px-2.5 py-1 rounded-full bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#C84E68] font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendChat();
+            }}
+            className="flex gap-2"
+          >
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Nhắn tin cho Bố / Ông Bà..."
+              className="flex-1 px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs focus:outline-none focus:border-[#E87A90]"
+            />
+            <button
+              type="submit"
+              disabled={sendingChat || !chatInput.trim()}
+              className="px-3.5 py-2 rounded-xl bg-[#E87A90] hover:bg-[#DC667E] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Gửi
+            </button>
+          </form>
+        </section>
+      )}
 
       {/* Family Members List */}
       <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">

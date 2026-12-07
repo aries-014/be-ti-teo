@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CalendarHeart,
@@ -23,6 +23,7 @@ import type {
   FamilySharedSnapshot,
   FamilyShareSettings,
   HealthLog,
+  JoinedFamilySession,
   KickSession,
   PregnancyAppState,
   PregnancyProfile,
@@ -30,7 +31,13 @@ import type {
   SupplementItem,
   UltrasoundPhoto,
 } from './types/pregnancy';
-import { parseShareHash } from './utils/familyShare';
+import { buildFamilySnapshot, parseShareHash } from './utils/familyShare';
+import {
+  parseRoomHash,
+  removeRoomMember,
+  syncMomSnapshotOnly,
+  upsertRoomMember,
+} from './utils/firebaseSync';
 import { formatLocalDate } from './utils/pregnancyCalc';
 import {
   createDemoState,
@@ -57,7 +64,11 @@ export function App() {
   const [sharedFromUrl, setSharedFromUrl] = useState<FamilySharedSnapshot | null>(() =>
     typeof window !== 'undefined' ? parseShareHash(window.location.hash) : null
   );
+  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseRoomHash(window.location.hash) : null
+  );
   const [previewSnapshot, setPreviewSnapshot] = useState<FamilySharedSnapshot | null>(null);
+  const lastSyncedSnapshotJsonRef = useRef<string>('');
 
   useEffect(() => {
     saveAppState(state);
@@ -66,21 +77,55 @@ export function App() {
   useEffect(() => {
     const onHashChange = () => {
       setSharedFromUrl(parseShareHash(window.location.hash));
+      const nextRoom = parseRoomHash(window.location.hash);
+      if (nextRoom) {
+        setPendingRoomCode(nextRoom);
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Automatically push Mom's latest snapshot to her live Firebase Family Room when data changes
+  const momLiveSnapshot = useMemo(
+    () => (state.profile && state.familyRoomCode ? buildFamilySnapshot(state) : null),
+    [state]
+  );
+
+  useEffect(() => {
+    const code = state.familyRoomCode;
+    if (!code || !momLiveSnapshot) return;
+    const comparable = JSON.stringify({
+      ...momLiveSnapshot,
+      sharedAt: '',
+    });
+    if (comparable === lastSyncedSnapshotJsonRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      syncMomSnapshotOnly(code, momLiveSnapshot)
+        .then(() => {
+          lastSyncedSnapshotJsonRef.current = comparable;
+        })
+        .catch(() => {
+          // Ignore offline errors; FamilyTab allows manual retry
+        });
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [state.familyRoomCode, momLiveSnapshot]);
+
+  const clearUrlHash = () => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
 
   if (sharedFromUrl) {
     return (
       <FamilySharedView
         snapshot={sharedFromUrl}
         onExit={() => {
-          window.history.replaceState(
-            null,
-            '',
-            window.location.pathname + window.location.search
-          );
+          clearUrlHash();
           setSharedFromUrl(null);
         }}
       />
@@ -93,6 +138,68 @@ export function App() {
         snapshot={previewSnapshot}
         isPreview
         onExit={() => setPreviewSnapshot(null)}
+      />
+    );
+  }
+
+  const handleJoinRoomSuccess = (session: JoinedFamilySession) => {
+    clearUrlHash();
+    setPendingRoomCode(null);
+    setState((prev) => ({
+      ...prev,
+      joinedFamilySession: session,
+    }));
+  };
+
+  const handleLeaveFamilyRoom = () => {
+    clearUrlHash();
+    setPendingRoomCode(null);
+    setState((prev) => ({
+      ...prev,
+      joinedFamilySession: null,
+    }));
+  };
+
+  // Joined as a relative opening their live Family Room (works even after Add to Home Screen)
+  if (
+    state.joinedFamilySession &&
+    (!pendingRoomCode || pendingRoomCode === state.joinedFamilySession.roomCode)
+  ) {
+    return (
+      <FamilySharedView
+        roomCode={state.joinedFamilySession.roomCode}
+        joinedSession={state.joinedFamilySession}
+        onExit={handleLeaveFamilyRoom}
+      />
+    );
+  }
+
+  // User clicked #room= invite link and hasn't joined that room as Mom or relative yet
+  if (pendingRoomCode && pendingRoomCode !== state.familyRoomCode) {
+    return (
+      <OnboardingModal
+        initialProfile={null}
+        initialMode="family"
+        initialRoomCode={pendingRoomCode}
+        onSave={(profile) => {
+          clearUrlHash();
+          setPendingRoomCode(null);
+          setState((prev) => ({ ...prev, profile }));
+        }}
+        onLoadDemo={() => {
+          clearUrlHash();
+          setPendingRoomCode(null);
+          setState(createDemoState());
+        }}
+        onJoinFamilyRoom={handleJoinRoomSuccess}
+        onCancel={
+          state.profile
+            ? () => {
+                clearUrlHash();
+                setPendingRoomCode(null);
+              }
+            : undefined
+        }
       />
     );
   }
@@ -120,6 +227,7 @@ export function App() {
         initialProfile={editingProfile ? state.profile : null}
         onSave={handleSaveProfile}
         onLoadDemo={handleLoadDemo}
+        onJoinFamilyRoom={handleJoinRoomSuccess}
         onCancel={editingProfile ? () => setEditingProfile(false) : undefined}
       />
     );
@@ -281,6 +389,9 @@ export function App() {
       ...prev,
       familyMembers: [...prev.familyMembers, member],
     }));
+    if (state.familyRoomCode) {
+      upsertRoomMember(state.familyRoomCode, member).catch(() => {});
+    }
   };
 
   const handleDeleteFamilyMember = (id: string) => {
@@ -288,6 +399,29 @@ export function App() {
       ...prev,
       familyMembers: prev.familyMembers.filter((m) => m.id !== id),
     }));
+    if (state.familyRoomCode) {
+      removeRoomMember(state.familyRoomCode, id).catch(() => {});
+    }
+  };
+
+  const handleSetFamilyRoomCode = (roomCode: string | undefined) => {
+    setState((prev) => ({ ...prev, familyRoomCode: roomCode }));
+  };
+
+  const handleSyncMembersFromRoom = (roomMembers: FamilyMember[]) => {
+    setState((prev) => {
+      const sameLength = prev.familyMembers.length === roomMembers.length;
+      const sameIds =
+        sameLength &&
+        prev.familyMembers.every(
+          (m, idx) =>
+            m.id === roomMembers[idx]?.id &&
+            m.name === roomMembers[idx]?.name &&
+            m.role === roomMembers[idx]?.role
+        );
+      if (sameIds) return prev;
+      return { ...prev, familyMembers: roomMembers };
+    });
   };
 
   const handleUpdateShareSettings = (settings: FamilyShareSettings) => {
@@ -347,7 +481,7 @@ export function App() {
         {/* Top App Header */}
         <header className="sticky top-0 z-20 bg-[#FFFBF7]/90 backdrop-blur-md border-b border-[#F3E4E0] px-4 py-3 safe-pt flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src="/icon.svg" alt="Bé Tí Tẹo" className="w-8 h-8 rounded-xl shadow-xs" />
+            <img src="./icon.svg" alt="Bé Tí Tẹo" className="w-8 h-8 rounded-xl shadow-xs" />
             <div>
               <h1 className="text-base font-bold text-[#3D3136] leading-tight">Bé Tí Tẹo</h1>
               <p className="text-[11px] text-[#8A777D] leading-tight">
@@ -429,6 +563,8 @@ export function App() {
               onAddMember={handleAddFamilyMember}
               onDeleteMember={handleDeleteFamilyMember}
               onUpdateShareSettings={handleUpdateShareSettings}
+              onSetFamilyRoomCode={handleSetFamilyRoomCode}
+              onSyncMembersFromRoom={handleSyncMembersFromRoom}
               onPreviewSharedView={(snap) => setPreviewSnapshot(snap)}
             />
           )}

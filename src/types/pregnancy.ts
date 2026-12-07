@@ -125,6 +125,7 @@ export interface FamilySharedSnapshot {
   inputMode: DateInputMode;
   referenceDate: string;
   familyNote?: string;
+  familyMembers?: FamilyMember[];
   permissions: {
     babyGrowth: boolean;
     healthMetrics: boolean;
@@ -157,6 +158,33 @@ export interface FamilySharedSnapshot {
   };
 }
 
+export interface FamilyMessage {
+  id: string;
+  senderName: string;
+  senderRole: string;
+  senderDeviceId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface FamilyRoomState {
+  roomCode: string;
+  createdAt: string;
+  updatedAt: string;
+  hostDeviceId: string;
+  snapshot: FamilySharedSnapshot;
+  members?: Record<string, FamilyMember>;
+  messages?: Record<string, FamilyMessage>;
+}
+
+export interface JoinedFamilySession {
+  roomCode: string;
+  memberId: string;
+  memberName: string;
+  memberRole: FamilyRole;
+  joinedAt: string;
+}
+
 export interface PregnancyAppState {
   profile: PregnancyProfile | null;
   healthLogs: HealthLog[];
@@ -173,4 +201,6 @@ export interface PregnancyAppState {
   exerciseLogs: Record<string, string[]>;
   familyMembers: FamilyMember[];
   familyShareSettings: FamilyShareSettings;
+  familyRoomCode?: string;
+  joinedFamilySession?: JoinedFamilySession | null;
 }

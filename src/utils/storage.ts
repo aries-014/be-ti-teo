@@ -40,14 +40,16 @@ export function createInitialState(profile: PregnancyProfile | null = null): Pre
     bellyRecords: [],
     exerciseLogs: {},
     familyMembers: [],
-    familyShareSettings: {
-      shareBabyGrowth: true,
-      shareHealthMetrics: true,
-      shareKickAndContractions: true,
-      shareScheduleAndBag: true,
-      familyNote: '',
-    },
-  };
+      familyShareSettings: {
+        shareBabyGrowth: true,
+        shareHealthMetrics: true,
+        shareKickAndContractions: true,
+        shareScheduleAndBag: true,
+        familyNote: '',
+      },
+      familyRoomCode: undefined,
+      joinedFamilySession: null,
+    };
 }
 
 export function loadAppState(): PregnancyAppState {
@@ -87,6 +89,14 @@ export function loadAppState(): PregnancyAppState {
         parsed.familyShareSettings && typeof parsed.familyShareSettings === 'object'
           ? { ...base.familyShareSettings, ...parsed.familyShareSettings }
           : base.familyShareSettings,
+      familyRoomCode:
+        typeof parsed.familyRoomCode === 'string' && parsed.familyRoomCode.trim()
+          ? parsed.familyRoomCode
+          : undefined,
+      joinedFamilySession:
+        parsed.joinedFamilySession && typeof parsed.joinedFamilySession === 'object'
+          ? parsed.joinedFamilySession
+          : null,
     };
   } catch {
     return createInitialState(null);

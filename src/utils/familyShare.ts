@@ -24,6 +24,7 @@ export function buildFamilySnapshot(state: PregnancyAppState): FamilySharedSnaps
     inputMode: profile.inputMode,
     referenceDate: profile.referenceDate,
     familyNote: familyShareSettings.familyNote.trim() || undefined,
+    familyMembers: state.familyMembers.length > 0 ? state.familyMembers : undefined,
     permissions: {
       babyGrowth: familyShareSettings.shareBabyGrowth,
       healthMetrics: familyShareSettings.shareHealthMetrics,
@@ -133,7 +134,7 @@ export function decodeShareSnapshot(token: string): FamilySharedSnapshot | null 
   }
 }
 
-const PUBLIC_WEB_APP_URL = 'https://aries-014.github.io/be-ti-teo/';
+export const PUBLIC_WEB_APP_URL = 'https://aries-014.github.io/be-ti-teo/';
 
 export function buildShareUrl(snapshot: FamilySharedSnapshot, originHref?: string): string {
   const encoded = encodeShareSnapshot(snapshot);

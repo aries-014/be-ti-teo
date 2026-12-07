@@ -1,22 +1,44 @@
 import React, { useState } from 'react';
-import { CalendarHeart, Sparkles } from 'lucide-react';
-import type { DateInputMode, PregnancyProfile } from '../types/pregnancy';
+import { CalendarHeart, Loader2, Sparkles, Users } from 'lucide-react';
+import type {
+  DateInputMode,
+  FamilyRole,
+  JoinedFamilySession,
+  PregnancyProfile,
+} from '../types/pregnancy';
+import { joinFamilyRoom, normalizeRoomCode } from '../utils/firebaseSync';
 import { addDays, formatLocalDate } from '../utils/pregnancyCalc';
 
 interface OnboardingModalProps {
   initialProfile?: PregnancyProfile | null;
+  initialMode?: 'mom' | 'family';
+  initialRoomCode?: string;
   onSave: (profile: PregnancyProfile) => void;
   onLoadDemo?: () => void;
+  onJoinFamilyRoom?: (session: JoinedFamilySession) => void;
   onCancel?: () => void;
 }
 
+const FAMILY_ROLE_OPTIONS: FamilyRole[] = ['Bố của bé', 'Ông / Bà', 'Người thân chăm sóc'];
+
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   initialProfile,
+  initialMode = 'mom',
+  initialRoomCode = '',
   onSave,
   onLoadDemo,
+  onJoinFamilyRoom,
   onCancel,
 }) => {
   const defaultEdd = formatLocalDate(addDays(new Date(), 120));
+
+  const [mode, setMode] = useState<'mom' | 'family'>(
+    initialProfile ? 'mom' : initialMode
+  );
+  const [roomCodeInput, setRoomCodeInput] = useState(initialRoomCode);
+  const [relativeName, setRelativeName] = useState('');
+  const [relativeRole, setRelativeRole] = useState<FamilyRole>('Bố của bé');
+  const [joiningRoom, setJoiningRoom] = useState(false);
 
   const [momName, setMomName] = useState(initialProfile?.momName ?? '');
   const [babyNickname, setBabyNickname] = useState(initialProfile?.babyNickname ?? '');
@@ -67,23 +89,175 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     });
   };
 
+  const handleJoinRoomSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onJoinFamilyRoom) return;
+    const code = normalizeRoomCode(roomCodeInput);
+    const name = relativeName.trim();
+    if (!code) {
+      setError('Vui lòng nhập Mã phòng gia đình do Mẹ gửi (ví dụ: BTT-4829).');
+      return;
+    }
+    if (!name) {
+      setError('Vui lòng nhập tên của bạn để hiển thị trong danh sách gia đình.');
+      return;
+    }
+
+    setError('');
+    setJoiningRoom(true);
+    try {
+      const { member } = await joinFamilyRoom(code, name, relativeRole);
+      onJoinFamilyRoom({
+        roomCode: code,
+        memberId: member.id,
+        memberName: member.name,
+        memberRole: member.role,
+        joinedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể kết nối Phòng Gia Đình. Vui lòng kiểm tra mạng và thử lại.'
+      );
+    } finally {
+      setJoiningRoom(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FDF6F0] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-[#E87A90]/10 border border-[#F5E1E6] overflow-hidden">
-        <div className="bg-gradient-to-br from-[#FDE7EC] via-[#FFF1EB] to-[#EAF4EF] px-6 pt-7 pb-6 text-center">
+        <div className="bg-gradient-to-br from-[#FDE7EC] via-[#FFF1EB] to-[#EAF4EF] px-6 pt-7 pb-5 text-center">
           <img
             src="./icon.svg"
             alt="Bé Tí Tẹo"
             className="w-16 h-16 mx-auto mb-3 rounded-2xl shadow-sm"
           />
           <h1 className="text-2xl font-bold text-[#3D3136]">
-            {initialProfile ? 'Cập nhật hồ sơ thai kỳ' : 'Chào mừng đến với Bé Tí Tẹo'}
+            {initialProfile
+              ? 'Cập nhật hồ sơ thai kỳ'
+              : mode === 'family'
+                ? 'Tham gia Phòng Gia Đình'
+                : 'Chào mừng đến với Bé Tí Tẹo'}
           </h1>
           <p className="text-sm text-[#6E5C63] mt-1">
-            Đồng hành dịu dàng cùng mẹ suốt 40 tuần thai kỳ khỏe mạnh
+            {mode === 'family'
+              ? 'Theo dõi hành trình của Mẹ & Bé và nhắn tin trao đổi cùng gia đình'
+              : 'Đồng hành dịu dàng cùng mẹ suốt 40 tuần thai kỳ khỏe mạnh'}
           </p>
+
+          {!initialProfile && onJoinFamilyRoom && (
+            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/80 p-1 border border-[#F3D7DE]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('mom');
+                  setError('');
+                }}
+                className={`py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  mode === 'mom'
+                    ? 'bg-[#E87A90] text-white shadow-xs'
+                    : 'text-[#6E5C63] hover:text-[#3D3136]'
+                }`}
+              >
+                Mẹ bầu dùng app
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('family');
+                  setError('');
+                }}
+                className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                  mode === 'family'
+                    ? 'bg-[#7BAE9B] text-white shadow-xs'
+                    : 'text-[#6E5C63] hover:text-[#3D3136]'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                Người thân (Bố/Ông Bà)
+              </button>
+            </div>
+          )}
         </div>
 
+        {mode === 'family' && !initialProfile && onJoinFamilyRoom ? (
+          <form onSubmit={handleJoinRoomSubmit} className="p-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                Mã Phòng Gia Đình (do Mẹ tạo)
+              </label>
+              <input
+                type="text"
+                value={roomCodeInput}
+                onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                placeholder="VD: BTT-4829"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm font-mono font-bold tracking-wider uppercase focus:outline-none focus:border-[#7BAE9B]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                  Tên của bạn
+                </label>
+                <input
+                  type="text"
+                  value={relativeName}
+                  onChange={(e) => setRelativeName(e.target.value)}
+                  placeholder="VD: Bố Hoàng"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#7BAE9B]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                  Vai trò
+                </label>
+                <select
+                  value={relativeRole}
+                  onChange={(e) => setRelativeRole(e.target.value as FamilyRole)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#7BAE9B]"
+                >
+                  {FAMILY_ROLE_OPTIONS.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {error && (
+              <p className="text-xs text-[#C94A4A] bg-[#FDECEC] px-3 py-2 rounded-xl">{error}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={joiningRoom}
+              className="w-full py-3 rounded-2xl bg-[#7BAE9B] hover:bg-[#679A87] disabled:opacity-60 text-white font-bold text-sm shadow-md shadow-[#7BAE9B]/25 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {joiningRoom ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Đang kết nối phòng...
+                </>
+              ) : (
+                'Vào Phòng Gia Đình ngay'
+              )}
+            </button>
+
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="w-full py-2 rounded-2xl text-[#7A686E] hover:bg-[#FAF0EC] text-xs font-semibold transition cursor-pointer"
+              >
+                Quay lại
+              </button>
+            )}
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -228,6 +402,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             )}
           </div>
         </form>
+        )}
       </div>
     </div>
   );
