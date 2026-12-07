@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <!-- Warm Cream-Peach-Blush Background -->
+    <linearGradient id="warmBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF7EE" />
+      <stop offset="50%" stop-color="#FDE3D8" />
+      <stop offset="100%" stop-color="#F8C6D0" />
+    </linearGradient>
+
+    <!-- Gentle Sunlit Halo -->
+    <radialGradient id="softGlow" cx="50%" cy="54%" r="46%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Velvety Pastel Rose-Coral Paw Gradient -->
+    <linearGradient id="warmPaw" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#F5A3B1" />
+      <stop offset="55%" stop-color="#EA8599" />
+      <stop offset="100%" stop-color="#DF6E86" />
+    </linearGradient>
+
+    <!-- Soft Cream-Peach Baby Footprint Gradient -->
+    <linearGradient id="babyFoot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFCF8" />
+      <stop offset="100%" stop-color="#FBE8DF" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Squircle Icon Container -->
+  <rect width="128" height="128" rx="30" fill="url(#warmBg)" />
+  <circle cx="64" cy="68" r="52" fill="url(#softGlow)" />
+
+  <!-- 4 Chubby Rounded Cat Paw Toe Beans -->
+  <g fill="url(#warmPaw)">
+    <ellipse cx="29.5" cy="47" rx="9.5" ry="12" transform="rotate(-24 29.5 47)" />
+    <ellipse cx="50.5" cy="30.5" rx="9.5" ry="12.5" transform="rotate(-8 50.5 30.5)" />
+    <ellipse cx="77.5" cy="30.5" rx="9.5" ry="12.5" transform="rotate(8 77.5 30.5)" />
+    <ellipse cx="98.5" cy="47" rx="9.5" ry="12" transform="rotate(24 98.5 47)" />
+  </g>
+
+  <!-- Delicate Soft Gloss on Toe Beans -->
+  <g fill="#FFFFFF" opacity="0.34">
+    <ellipse cx="27.5" cy="42" rx="3.2" ry="4.4" transform="rotate(-24 27.5 42)" />
+    <ellipse cx="48.5" cy="25" rx="3.3" ry="4.6" transform="rotate(-8 48.5 25)" />
+    <ellipse cx="75.5" cy="25" rx="3.3" ry="4.6" transform="rotate(8 75.5 25)" />
+    <ellipse cx="96.5" cy="42" rx="3.2" ry="4.4" transform="rotate(24 96.5 42)" />
+  </g>
+
+  <!-- Softly Curved Heart-Inspired Cat Paw Pad Cradling the Baby Footprint -->
+  <path
+    d="M64 52 C51 45, 32 55, 29 75 C26 95, 43 109, 64 109 C85 109, 102 95, 99 75 C96 55, 77 45, 64 52 Z"
+    fill="url(#warmPaw)"
+  />
+
+  <!-- Soft Inner Warm Aura around Footprint -->
+  <ellipse cx="64" cy="80" rx="22" ry="23" fill="#FFF7F2" opacity="0.18" />
+
+  <!-- Tiny 5-Toed Baby Footprint Nestled Warmly Inside -->
+  <g transform="rotate(8 64 80)">
+    <g fill="url(#babyFoot)">
+      <!-- 5 tiny round toes -->
+      <circle cx="52.5" cy="64" r="3.8" />
+      <circle cx="60" cy="61.5" r="3.0" />
+      <circle cx="66.5" cy="62.5" r="2.7" />
+      <circle cx="72" cy="65.2" r="2.35" />
+      <circle cx="76.5" cy="69" r="2.0" />
+      <!-- Gentle curved sole -->
+      <path d="M51 72.5 C48.5 80.5, 53.5 97.5, 63 98.5 C71.5 99.5, 75 89.5, 71.5 80.5 C69 73.5, 56 68.5, 51 72.5 Z" />
+    </g>
+    <!-- Tiny warm rose-peach heart inside the sole -->
+    <path
+      d="M62.2 88.5 C62.2 88.5 58.2 85.8 58.2 83.4 C58.2 82 59.3 81 60.6 81 C61.4 81 61.9 81.4 62.2 82 C62.5 81.4 63 81 63.8 81 C65.1 81 66.2 82 66.2 83.4 C66.2 85.8 62.2 88.5 62.2 88.5 Z"
+      fill="#F29AA9"
+      opacity="0.75"
+    />
+  </g>
+</svg>
