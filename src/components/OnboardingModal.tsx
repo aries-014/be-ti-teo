@@ -72,7 +72,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-[#E87A90]/10 border border-[#F5E1E6] overflow-hidden">
         <div className="bg-gradient-to-br from-[#FDE7EC] via-[#FFF1EB] to-[#EAF4EF] px-6 pt-7 pb-6 text-center">
           <img
-            src="/icon.svg"
+            src="./icon.svg"
             alt="Bé Tí Tẹo"
             className="w-16 h-16 mx-auto mb-3 rounded-2xl shadow-sm"
           />

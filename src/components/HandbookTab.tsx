@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Apple,
+  Check,
   CheckCircle2,
   Circle,
+  Copy,
   Download,
+  ExternalLink,
   Luggage,
   Plus,
   RotateCcw,
@@ -65,6 +68,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
   } | null>(null);
   const [installDone, setInstallDone] = useState(false);
+  const [copiedWebUrl, setCopiedWebUrl] = useState(false);
+  const webAppUrl = 'https://aries-014.github.io/be-ti-teo/';
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -464,16 +469,45 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 Đã gửi yêu cầu cài đặt ứng dụng lên màn hình chính!
               </p>
             ) : null}
-            <div className="text-xs text-[#6E5C63] space-y-1.5 bg-[#FFF9F6] rounded-2xl p-3 border border-[#F5E7E3]">
+            <div className="text-xs text-[#6E5C63] space-y-2 bg-[#FFF9F6] rounded-2xl p-3 border border-[#F5E7E3]">
+              <div className="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-xl border border-[#F1E0DC]">
+                <a
+                  href={webAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-mono text-[#D65D76] truncate flex items-center gap-1 hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{webAppUrl}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(webAppUrl);
+                      setCopiedWebUrl(true);
+                      setTimeout(() => setCopiedWebUrl(false), 2000);
+                    } catch {
+                      // Ignore clipboard restrictions
+                    }
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FDF0F3] text-[#D65D76] font-bold text-[11px] cursor-pointer"
+                >
+                  {copiedWebUrl ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  {copiedWebUrl ? 'Đã chép' : 'Chép link'}
+                </button>
+              </div>
               <p>
-                <span className="font-bold text-[#3D3136]">iPhone (Safari):</span> Bấm biểu tượng{' '}
+                <span className="font-bold text-[#3D3136]">iPhone / iPad (Safari):</span> Mở link trên bằng{' '}
+                <span className="font-semibold">Safari</span> → bấm biểu tượng{' '}
                 <span className="font-semibold">Chia sẻ</span> → chọn{' '}
-                <span className="font-semibold">Thêm vào Màn hình chính (Add to Home Screen)</span>.
+                <span className="font-semibold">Thêm vào Màn hình chính (Add to Home Screen)</span> để dùng toàn màn hình như app riêng.
               </p>
               <p>
-                <span className="font-bold text-[#3D3136]">Android (Chrome):</span> Bấm menu{' '}
-                <span className="font-semibold">⋮</span> → chọn{' '}
-                <span className="font-semibold">Cài đặt ứng dụng / Thêm vào Màn hình chính</span> (hoặc build file <code className="font-mono">.apk</code> qua Capacitor).
+                <span className="font-bold text-[#3D3136]">Android:</span> Cài trực tiếp từ file{' '}
+                <code className="font-mono">.apk</code> hoặc mở link bằng Chrome → menu{' '}
+                <span className="font-semibold">⋮</span> →{' '}
+                <span className="font-semibold">Cài đặt ứng dụng / Thêm vào Màn hình chính</span>.
               </p>
             </div>
           </section>

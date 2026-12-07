@@ -133,13 +133,22 @@ export function decodeShareSnapshot(token: string): FamilySharedSnapshot | null 
   }
 }
 
+const PUBLIC_WEB_APP_URL = 'https://aries-014.github.io/be-ti-teo/';
+
 export function buildShareUrl(snapshot: FamilySharedSnapshot, originHref?: string): string {
   const encoded = encodeShareSnapshot(snapshot);
+  const isCapacitorNative =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
   const base =
     originHref ??
-    (typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : 'http://localhost:5173/');
+    (isCapacitorNative
+      ? PUBLIC_WEB_APP_URL
+      : typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : PUBLIC_WEB_APP_URL);
   return `${base}#share=${encoded}`;
 }
 

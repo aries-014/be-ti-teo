@@ -1,9 +1,15 @@
-name: Build Android APK & iOS IPA
+name: Build Android APK
 
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      build_ios_ipa:
+        description: 'Build unsigned iOS IPA as well (runs on macOS runner)'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build-android-apk:
@@ -54,6 +60,7 @@ jobs:
           retention-days: 30
 
   build-ios-ipa:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_ios_ipa == true
     runs-on: macos-latest
 
     steps:
