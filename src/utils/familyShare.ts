@@ -136,20 +136,39 @@ export function decodeShareSnapshot(token: string): FamilySharedSnapshot | null 
 
 export const PUBLIC_WEB_APP_URL = 'https://aries-014.github.io/be-ti-teo/';
 
+export function isLocalOrPrivateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local')) {
+    return true;
+  }
+  if (host.startsWith('192.168.') || host.startsWith('10.')) {
+    return true;
+  }
+  const match172 = /^172\.(\d+)\./.exec(host);
+  if (match172) {
+    const secondOctet = Number(match172[1]);
+    return secondOctet >= 16 && secondOctet <= 31;
+  }
+  return false;
+}
+
+/** Resolve public internet base URL so invite links work over 4G/5G from anywhere */
+export function resolvePublicShareBaseUrl(originHref?: string): string {
+  if (originHref) return originHref;
+  if (typeof window === 'undefined') return PUBLIC_WEB_APP_URL;
+
+  const isCapacitorNative = Boolean(
+    (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+  );
+  if (isCapacitorNative || isLocalOrPrivateHost(window.location.hostname)) {
+    return PUBLIC_WEB_APP_URL;
+  }
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
 export function buildShareUrl(snapshot: FamilySharedSnapshot, originHref?: string): string {
   const encoded = encodeShareSnapshot(snapshot);
-  const isCapacitorNative =
-    typeof window !== 'undefined' &&
-    Boolean(
-      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
-    );
-  const base =
-    originHref ??
-    (isCapacitorNative
-      ? PUBLIC_WEB_APP_URL
-      : typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}`
-        : PUBLIC_WEB_APP_URL);
+  const base = resolvePublicShareBaseUrl(originHref);
   return `${base}#share=${encoded}`;
 }
 

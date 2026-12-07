@@ -138,7 +138,18 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
     const interval = window.setInterval(() => {
       refreshRoom(true);
     }, 4000);
-    return () => window.clearInterval(interval);
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        refreshRoom(true);
+      }
+    };
+    window.addEventListener('online', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
   }, [activeRoomCode, refreshRoom]);
 
   const handleCreateRoom = async () => {

@@ -5,7 +5,7 @@ import type {
   FamilyRoomState,
   FamilySharedSnapshot,
 } from '../types/pregnancy';
-import { PUBLIC_WEB_APP_URL } from './familyShare';
+import { resolvePublicShareBaseUrl } from './familyShare';
 
 export const FIREBASE_DB_URL =
   'https://be-ti-teo-a556b-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -43,18 +43,7 @@ export function generateRoomCode(): string {
 
 export function buildRoomInviteUrl(roomCode: string, originHref?: string): string {
   const code = normalizeRoomCode(roomCode);
-  const isCapacitorNative =
-    typeof window !== 'undefined' &&
-    Boolean(
-      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
-    );
-  const base =
-    originHref ??
-    (isCapacitorNative
-      ? PUBLIC_WEB_APP_URL
-      : typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}`
-        : PUBLIC_WEB_APP_URL);
+  const base = resolvePublicShareBaseUrl(originHref);
   return `${base}#room=${encodeURIComponent(code)}`;
 }
 
@@ -65,17 +54,25 @@ export function parseRoomHash(hash: string): string | null {
 }
 
 async function rtdbRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${FIREBASE_DB_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Firebase RTDB HTTP ${res.status}`);
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}${path}`, {
+      ...init,
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Firebase RTDB HTTP ${res.status}`);
+    }
+    return (await res.json()) as T;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-  return (await res.json()) as T;
 }
 
 export async function fetchFamilyRoom(roomCode: string): Promise<FamilyRoomState | null> {

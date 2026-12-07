@@ -92,7 +92,18 @@ export const FamilySharedView: React.FC<FamilySharedViewProps> = ({
     const interval = window.setInterval(() => {
       refreshLiveRoom(true);
     }, 4000);
-    return () => window.clearInterval(interval);
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveRoom(true);
+      }
+    };
+    window.addEventListener('online', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
   }, [roomCode, refreshLiveRoom]);
 
   const snapshot = liveRoom?.snapshot ?? staticSnapshot ?? null;

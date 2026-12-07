@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isLocalOrPrivateHost,
+  PUBLIC_WEB_APP_URL,
+  resolvePublicShareBaseUrl,
+} from './familyShare';
+import {
   buildRoomInviteUrl,
   extractRoomMembers,
   extractRoomMessages,
@@ -10,6 +15,16 @@ import {
 import type { FamilyRoomState } from '../types/pregnancy';
 
 describe('firebaseSync helpers', () => {
+  it('detects private/local hosts and defaults to public GitHub Pages URL for 4G/5G sharing', () => {
+    expect(isLocalOrPrivateHost('localhost')).toBe(true);
+    expect(isLocalOrPrivateHost('127.0.0.1')).toBe(true);
+    expect(isLocalOrPrivateHost('192.168.1.15')).toBe(true);
+    expect(isLocalOrPrivateHost('10.0.0.8')).toBe(true);
+    expect(isLocalOrPrivateHost('172.20.10.2')).toBe(true);
+    expect(isLocalOrPrivateHost('aries-014.github.io')).toBe(false);
+    expect(resolvePublicShareBaseUrl()).toBe(PUBLIC_WEB_APP_URL);
+  });
+
   it('normalizes room codes and parses #room= hashes', () => {
     expect(normalizeRoomCode(' btt 4829 ')).toBe('BTT-4829');
     expect(normalizeRoomCode('btt_12/ab')).toBe('BTT12AB');
