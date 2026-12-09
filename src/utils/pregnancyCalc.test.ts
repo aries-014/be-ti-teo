@@ -118,11 +118,13 @@ describe('stageGuidelines & food library', () => {
     expect(PREGNANCY_STAGE_GUIDELINES).toHaveLength(5);
   });
 
-  it('includes Hoa quả, Nấm, Rau xanh, and Thịt & Cá in NUTRITION_GUIDE', () => {
+  it('includes Hoa quả, Rau củ, Nấm, and Thịt & Cá in NUTRITION_GUIDE with rich Vietnamese produce', () => {
     for (const cat of FOOD_CATEGORIES) {
       const items = NUTRITION_GUIDE.filter((item) => item.category === cat);
       expect(items.length).toBeGreaterThan(0);
     }
+    expect(NUTRITION_GUIDE.filter((item) => item.category === 'Hoa quả').length).toBeGreaterThanOrEqual(15);
+    expect(NUTRITION_GUIDE.filter((item) => item.category === 'Rau củ').length).toBeGreaterThanOrEqual(15);
   });
 
   it('includes pre_pregnancy, pregnancy, and postpartum milestones and prenatal exercises', () => {

@@ -200,7 +200,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <div>
               <h3 className="text-xs font-bold text-[#3D3136]">Thư viện thực phẩm mẹ bầu</h3>
               <p className="text-[11px] text-[#6E5C63]">
-                Hoa quả · Nấm · Rau xanh · Thịt cá · Sữa & Đồ uống ({NUTRITION_GUIDE.length} mục)
+                Hoa quả · Rau củ · Nấm · Thịt cá · Sữa & Đồ uống ({NUTRITION_GUIDE.length} mục)
               </p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm hoa quả, nấm, rau xanh, thịt cá, chất dinh dưỡng..."
+              placeholder="Tìm hoa quả, rau củ Việt Nam, nấm, thịt cá, chất dinh dưỡng..."
               className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs focus:outline-none focus:border-[#E87A90]"
             />
           </div>
