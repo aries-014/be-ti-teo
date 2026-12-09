@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  HOSPITAL_MATERNITY_PACKAGES,
+  MATERNITY_INSURANCES,
+  MATERNITY_VACCINES,
+} from '../data/benefitsData';
 import { PRENATAL_EXERCISES } from '../data/exercisesData';
 import { DEFAULT_MILESTONES, FOOD_CATEGORIES, NUTRITION_GUIDE } from '../data/handbookData';
 import { getStageForWeek, PREGNANCY_STAGE_GUIDELINES } from '../data/stageGuidelines';
@@ -139,5 +144,14 @@ describe('stageGuidelines & food library', () => {
       expect(ex.detailedSteps.length).toBeGreaterThanOrEqual(4);
       expect(ex.stopSigns.length).toBeGreaterThan(0);
     }
+  });
+
+  it('provides maternity insurances, pregnancy vaccines, and hospital maternity package guides', () => {
+    expect(MATERNITY_INSURANCES.length).toBeGreaterThanOrEqual(4);
+    expect(MATERNITY_VACCINES.some((v) => v.status === 'essential')).toBe(true);
+    expect(MATERNITY_VACCINES.some((v) => v.status === 'avoid_pregnant')).toBe(true);
+    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(6);
+    expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Công lập tuyến đầu')).toBe(true);
+    expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Tư nhân & Quốc tế')).toBe(true);
   });
 });

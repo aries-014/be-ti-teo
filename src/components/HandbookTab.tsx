@@ -1,22 +1,31 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Apple,
+  Building2,
   Check,
   CheckCircle2,
   Circle,
   Copy,
   Download,
   ExternalLink,
+  Hospital,
   Luggage,
   Plus,
   RotateCcw,
   Search,
   Settings,
+  ShieldCheck,
   Smartphone,
   Sparkles,
+  Syringe,
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  HOSPITAL_MATERNITY_PACKAGES,
+  MATERNITY_INSURANCES,
+  MATERNITY_VACCINES,
+} from '../data/benefitsData';
 import {
   FOOD_CATEGORIES,
   NUTRITION_GUIDE,
@@ -54,10 +63,12 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   onLoadDemo,
   onResetAll,
 }) => {
-  const [subTab, setSubTab] = useState<'nutrition' | 'bag' | 'settings'>('nutrition');
+  const [subTab, setSubTab] = useState<'nutrition' | 'benefits' | 'bag' | 'settings'>('nutrition');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | FoodCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'recommended' | 'limit' | 'avoid'>('all');
+  const [benefitsFilter, setBenefitsFilter] = useState<'all' | 'insurance' | 'vaccine' | 'hospital'>('all');
+  const [benefitsSearch, setBenefitsSearch] = useState('');
 
   const [newItemLabel, setNewItemLabel] = useState('');
   const [newItemCat, setNewItemCat] = useState<ChecklistItem['category']>('mom');
@@ -110,6 +121,47 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       );
     });
   }, [search, categoryFilter, statusFilter]);
+
+  const filteredInsurances = useMemo(() => {
+    const q = benefitsSearch.trim().toLowerCase();
+    if (!q) return MATERNITY_INSURANCES;
+    return MATERNITY_INSURANCES.filter((ins) =>
+      [ins.title, ins.badge, ins.whoNeeds, ins.contributionRule, ins.importantNote, ...ins.benefits]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [benefitsSearch]);
+
+  const filteredVaccines = useMemo(() => {
+    const q = benefitsSearch.trim().toLowerCase();
+    if (!q) return MATERNITY_VACCINES;
+    return MATERNITY_VACCINES.filter((vac) =>
+      [vac.name, vac.timingLabel, vac.doses, vac.protection, vac.notes]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [benefitsSearch]);
+
+  const filteredHospitals = useMemo(() => {
+    const q = benefitsSearch.trim().toLowerCase();
+    if (!q) return HOSPITAL_MATERNITY_PACKAGES;
+    return HOSPITAL_MATERNITY_PACKAGES.filter((hosp) =>
+      [
+        hosp.hospitalName,
+        hosp.region,
+        hosp.type,
+        hosp.insuranceSupport,
+        hosp.highlight,
+        ...hosp.packages,
+        ...hosp.includedItems,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [benefitsSearch]);
 
   const checkedBagCount = state.hospitalChecklist.filter((c) => c.checked).length;
   const bagProgress =
@@ -164,33 +216,42 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   return (
     <div className="space-y-4 pb-4">
-      <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-[#F5E9E4] rounded-2xl">
+      <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#F5E9E4] rounded-2xl">
         <button
           type="button"
           onClick={() => setSubTab('nutrition')}
-          className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap ${
             subTab === 'nutrition' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <Apple className="w-3.5 h-3.5" /> Dinh dưỡng
+          <Apple className="w-3.5 h-3.5 shrink-0" /> Dinh dưỡng
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('benefits')}
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap ${
+            subTab === 'benefits' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Quyền lợi
         </button>
         <button
           type="button"
           onClick={() => setSubTab('bag')}
-          className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap ${
             subTab === 'bag' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <Luggage className="w-3.5 h-3.5" /> Giỏ đi sinh
+          <Luggage className="w-3.5 h-3.5 shrink-0" /> Giỏ đi sinh
         </button>
         <button
           type="button"
           onClick={() => setSubTab('settings')}
-          className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap ${
             subTab === 'settings' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <Settings className="w-3.5 h-3.5" /> Hồ sơ
+          <Settings className="w-3.5 h-3.5 shrink-0" /> Hồ sơ
         </button>
       </div>
 
@@ -329,6 +390,233 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               })
             )}
           </div>
+        </div>
+      )}
+
+      {subTab === 'benefits' && (
+        <div className="space-y-4">
+          <div className="bg-gradient-to-r from-[#FDF0F3] via-[#FFF6F1] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0]">
+            <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#D65D76]" />
+              Quyền lợi bảo hiểm, vắc-xin &amp; gói thai sản
+            </h3>
+            <p className="text-xs text-[#6E5C63] mt-1 leading-relaxed">
+              Tổng hợp các loại bảo hiểm cần chuẩn bị, vắc-xin bảo vệ mẹ &amp; bé, và danh mục quyền lợi từ các bệnh viện sản khoa uy tín tại Việt Nam.
+            </p>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#9A878E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={benefitsSearch}
+              onChange={(e) => setBenefitsSearch(e.target.value)}
+              placeholder="Tìm BHYT, BHXH, Tdap, RSV, Từ Dũ, Tâm Anh, Vinmec..."
+              className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs focus:outline-none focus:border-[#E87A90]"
+            />
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'all', label: 'Tất cả mục' },
+                { id: 'insurance', label: `Bảo hiểm (${MATERNITY_INSURANCES.length})` },
+                { id: 'vaccine', label: `Vắc-xin (${MATERNITY_VACCINES.length})` },
+                { id: 'hospital', label: `Gói bệnh viện (${HOSPITAL_MATERNITY_PACKAGES.length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setBenefitsFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
+                  benefitsFilter === tab.id
+                    ? 'bg-[#7BAE9B] text-white'
+                    : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* 1. Insurance Section */}
+          {(benefitsFilter === 'all' || benefitsFilter === 'insurance') && (
+            <section className="space-y-2.5">
+              <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5 px-1">
+                <ShieldCheck className="w-4 h-4 text-[#E87A90]" />
+                Các loại bảo hiểm cần đóng &amp; quyền lợi ({filteredInsurances.length})
+              </h4>
+              {filteredInsurances.length === 0 ? (
+                <p className="bg-white rounded-2xl p-4 text-center text-xs text-[#8A777D] border border-[#F3E4E0]">
+                  Không tìm thấy mục bảo hiểm phù hợp.
+                </p>
+              ) : (
+                filteredInsurances.map((ins) => {
+                  const badgeStyle =
+                    ins.badgeTone === 'required'
+                      ? 'bg-[#FDF0F3] text-[#C84E68]'
+                      : ins.badgeTone === 'timing'
+                        ? 'bg-[#FFF3E0] text-[#AD6B24]'
+                        : 'bg-[#EFF7F3] text-[#3F7A61]';
+                  return (
+                    <div
+                      key={ins.id}
+                      className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h5 className="text-sm font-bold text-[#3D3136] leading-snug">
+                          {ins.title}
+                        </h5>
+                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${badgeStyle}`}>
+                          {ins.badge}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#6E5C63]">
+                        <span className="font-bold text-[#3D3136]">Đối tượng:</span> {ins.whoNeeds}
+                      </p>
+                      <div className="bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3] text-xs text-[#5D4B52]">
+                        <span className="font-bold text-[#B85C38]">Điều kiện đóng:</span>{' '}
+                        {ins.contributionRule}
+                      </div>
+                      <ul className="space-y-1 text-xs text-[#5D4B52]">
+                        {ins.benefits.map((b) => (
+                          <li key={b} className="flex items-start gap-1.5 leading-relaxed">
+                            <span className="text-[#7BAE9B] font-bold mt-0.5">✓</span>
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-[11px] text-[#7A686E] bg-[#FAF6F4] px-3 py-2 rounded-xl">
+                        <span className="font-bold text-[#3D3136]">Lưu ý:</span> {ins.importantNote}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
+            </section>
+          )}
+
+          {/* 2. Vaccines Section */}
+          {(benefitsFilter === 'all' || benefitsFilter === 'vaccine') && (
+            <section className="space-y-2.5">
+              <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5 px-1">
+                <Syringe className="w-4 h-4 text-[#7BAE9B]" />
+                Các mũi vắc-xin cần tiêm trong thai kỳ ({filteredVaccines.length})
+              </h4>
+              {filteredVaccines.length === 0 ? (
+                <p className="bg-white rounded-2xl p-4 text-center text-xs text-[#8A777D] border border-[#F3E4E0]">
+                  Không tìm thấy mục vắc-xin phù hợp.
+                </p>
+              ) : (
+                filteredVaccines.map((vac) => {
+                  const statusBadge =
+                    vac.status === 'essential'
+                      ? { label: 'Bắt buộc / Chuẩn Bộ Y tế', cls: 'bg-[#FDF0F3] text-[#C84E68]' }
+                      : vac.status === 'recommended'
+                        ? { label: 'Khuyến khích tiêm', cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
+                        : { label: 'Tránh khi đang bầu', cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
+                  return (
+                    <div
+                      key={vac.id}
+                      className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold text-[#7BAE9B] uppercase">
+                            {vac.timingLabel}
+                          </span>
+                          <h5 className="text-sm font-bold text-[#3D3136] leading-snug mt-0.5">
+                            {vac.name}
+                          </h5>
+                        </div>
+                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${statusBadge.cls}`}>
+                          {statusBadge.label}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-[#5D4B52]">{vac.doses}</p>
+                      <p className="text-xs text-[#6E5C63] leading-relaxed">{vac.protection}</p>
+                      <p className="text-[11px] text-[#7A686E] bg-[#FFF9F6] px-3 py-2 rounded-xl border border-[#F5E7E3]">
+                        {vac.notes}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
+            </section>
+          )}
+
+          {/* 3. Hospital Maternity Packages Section */}
+          {(benefitsFilter === 'all' || benefitsFilter === 'hospital') && (
+            <section className="space-y-2.5">
+              <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5 px-1">
+                <Hospital className="w-4 h-4 text-[#E87A90]" />
+                Quyền lợi gói thai sản tại các bệnh viện uy tín ({filteredHospitals.length})
+              </h4>
+              {filteredHospitals.length === 0 ? (
+                <p className="bg-white rounded-2xl p-4 text-center text-xs text-[#8A777D] border border-[#F3E4E0]">
+                  Không tìm thấy bệnh viện phù hợp.
+                </p>
+              ) : (
+                filteredHospitals.map((hosp) => (
+                  <div
+                    key={hosp.id}
+                    className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#8A777D]">
+                          <Building2 className="w-3 h-3 text-[#E87A90]" />
+                          <span>{hosp.region}</span>
+                        </div>
+                        <h5 className="text-sm font-bold text-[#3D3136] leading-snug mt-0.5">
+                          {hosp.hospitalName}
+                        </h5>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                          hosp.type === 'Công lập tuyến đầu'
+                            ? 'bg-[#EEF5FA] text-[#3A7499]'
+                            : 'bg-[#FDF0F3] text-[#C84E68]'
+                        }`}
+                      >
+                        {hosp.type}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {hosp.packages.map((pkg) => (
+                        <span
+                          key={pkg}
+                          className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#FAF4F1] text-[#5D4B52]"
+                        >
+                          {pkg}
+                        </span>
+                      ))}
+                    </div>
+
+                    <ul className="space-y-1 text-xs text-[#5D4B52]">
+                      {hosp.includedItems.map((item) => (
+                        <li key={item} className="flex items-start gap-1.5 leading-relaxed">
+                          <span className="text-[#E87A90] font-bold mt-0.5">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="text-[11px] text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl">
+                      <span className="font-bold">Bảo hiểm:</span> {hosp.insuranceSupport}
+                    </div>
+                    <p className="text-[11px] text-[#7A686E] italic">{hosp.highlight}</p>
+                  </div>
+                ))
+              )}
+
+              <p className="text-[11px] text-[#8A777D] bg-[#FAF6F4] rounded-2xl p-3 leading-relaxed">
+                Lưu ý: Chi tiết danh mục và biểu phí gói thai sản có thể thay đổi theo tuần thai đăng ký (12, 22, 27, 36 tuần), thai đơn/đôi, sinh thường/mổ và chính sách ưu đãi từng thời điểm. Mẹ nên liên hệ trực tiếp tổng đài bệnh viện hoặc nhân sự công ty để đối chiếu quyền lợi mới nhất.
+              </p>
+            </section>
+          )}
         </div>
       )}
 
