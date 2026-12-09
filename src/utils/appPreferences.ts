@@ -277,9 +277,10 @@ export const UI_COPY = {
     },
     handbookTabs: {
       nutrition: 'Dinh dưỡng',
+      qa: 'Hỏi đáp & Tên',
       benefits: 'Quyền lợi',
       hospitals: 'Gói viện',
-      bag: 'Giỏ đi sinh',
+      bag: 'Đi sinh',
     },
   },
   en: {
@@ -294,9 +295,10 @@ export const UI_COPY = {
     },
     handbookTabs: {
       nutrition: 'Nutrition',
+      qa: 'Q&A & Names',
       benefits: 'Benefits',
       hospitals: 'Hospitals',
-      bag: 'Bag',
+      bag: 'Delivery',
     },
   },
 } as const;

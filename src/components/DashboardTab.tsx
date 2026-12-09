@@ -20,6 +20,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { EMERGENCY_WARNING_SIGNS } from '../data/handbookData';
+import { getDailyPregnancyTip } from '../data/pregnancyCareExtras';
 import { getGuideForWeek } from '../data/weeklyGuide';
 import type {
   PregnancyAppState,
@@ -86,6 +87,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const genderInfo = GENDER_LABELS[profile.babyGender ?? 'unknown'];
   const activeReminders = buildActiveReminderBanners(state);
   const [dismissedReminders, setDismissedReminders] = useState(false);
+  const dailyTip = getDailyPregnancyTip(info.trimester, new Date().getDate(), lang);
 
   const weekPhotos = state.ultrasoundPhotos
     .filter((p) => p.week === previewWeek)
@@ -254,6 +256,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
         </section>
       )}
+
+      {/* Daily Pregnancy Tip (inspired by What to Expect & BabyCenter) */}
+      <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-[#FDF0F3] text-[#D65D76]">
+            {tr('Góc mỗi ngày', 'Daily Tip')} · {dailyTip.tag}
+          </span>
+          <span className="text-[10px] font-semibold text-[#8A777D]">
+            {tr(`Tam cá nguyệt ${info.trimester}`, `Trimester ${info.trimester}`)}
+          </span>
+        </div>
+        <h3 className="text-xs font-bold text-[#3D3136] pt-0.5">{dailyTip.title}</h3>
+        <p className="text-[11px] text-[#6E5C63] leading-relaxed">{dailyTip.body}</p>
+      </section>
 
       {/* Baby Growth & Fruit Comparison Card */}
       <section className="bg-white rounded-3xl p-5 border border-[#F3E4E0] shadow-xs">

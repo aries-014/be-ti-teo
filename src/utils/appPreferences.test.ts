@@ -22,12 +22,14 @@ describe('appPreferences & reminders', () => {
     expect(Object.keys(GENDER_LABELS)).toEqual(['unknown', 'girl', 'boy']);
     expect(Object.keys(UI_COPY.vi.handbookTabs)).toEqual([
       'nutrition',
+      'qa',
       'benefits',
       'hospitals',
       'bag',
     ]);
     expect(Object.keys(UI_COPY.en.handbookTabs)).toEqual([
       'nutrition',
+      'qa',
       'benefits',
       'hospitals',
       'bag',

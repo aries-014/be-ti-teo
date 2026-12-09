@@ -268,4 +268,7 @@ export interface PregnancyAppState {
   joinedFamilySession?: JoinedFamilySession | null;
   appSettings?: AppSettings;
   premiumPackage?: PremiumPackageState;
+  birthPlanIds?: string[];
+  favoriteBabyNames?: string[];
+  doctorQuestions?: string[];
 }

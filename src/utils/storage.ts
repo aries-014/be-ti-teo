@@ -126,6 +126,9 @@ export function createInitialState(profile: PregnancyProfile | null = null): Pre
       joinedFamilySession: null,
       appSettings: normalizeAppSettings(null),
       premiumPackage: { isPremium: false },
+      birthPlanIds: ['bp-skin-to-skin', 'bp-delayed-cord'],
+      favoriteBabyNames: [],
+      doctorQuestions: [],
     };
 }
 
@@ -185,6 +188,9 @@ export function loadAppState(): PregnancyAppState {
               activationCode: parsed.premiumPackage.activationCode,
             }
           : { isPremium: false },
+      birthPlanIds: Array.isArray(parsed.birthPlanIds) ? parsed.birthPlanIds : base.birthPlanIds,
+      favoriteBabyNames: Array.isArray(parsed.favoriteBabyNames) ? parsed.favoriteBabyNames : [],
+      doctorQuestions: Array.isArray(parsed.doctorQuestions) ? parsed.doctorQuestions : [],
     };
   } catch {
     return createInitialState(null);

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BookOpenCheck,
   CheckCircle2,
+  ClipboardList,
   HeartHandshake,
   Plus,
   Scale,
@@ -37,8 +38,10 @@ import {
 interface HealthTabProps {
   profile: PregnancyProfile;
   logs: HealthLog[];
+  doctorQuestions?: string[];
   onAddLog: (log: HealthLog) => void;
   onDeleteLog: (id: string) => void;
+  onUpdateDoctorQuestions?: (questions: string[]) => void;
 }
 
 const MOOD_LIST: { value: MoodType; label: string; labelEn: string; emoji: string }[] = [
@@ -52,11 +55,15 @@ const MOOD_LIST: { value: MoodType; label: string; labelEn: string; emoji: strin
 export const HealthTab: React.FC<HealthTabProps> = ({
   profile,
   logs,
+  doctorQuestions = [],
   onAddLog,
   onDeleteLog,
+  onUpdateDoctorQuestions,
 }) => {
   const { lang, tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'logs' | 'guidelines'>('logs');
+  const [showDoctorPrep, setShowDoctorPrep] = useState(false);
+  const [newQuestion, setNewQuestion] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [date, setDate] = useState(formatLocalDate(new Date()));
   const [time, setTime] = useState(() => {
@@ -439,6 +446,107 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           points={weightPoints}
           baselineWeight={profile.prePregnancyWeightKg}
         />
+      </section>
+
+      {/* Doctor Visit Prep Summary & Questions (inspired by Ovia Pregnancy) */}
+      <section className="bg-white rounded-3xl border border-[#F3E4E0] shadow-xs overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowDoctorPrep((v) => !v)}
+          className="w-full p-4 flex items-center justify-between text-left cursor-pointer"
+        >
+          <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+            <ClipboardList className="w-4 h-4 text-[#7BAE9B]" />
+            {tr('Báo cáo & Câu hỏi đi khám bác sĩ', 'Doctor Visit Summary & Questions')}
+            {doctorQuestions.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-[#EFF7F3] text-[#3F7A61] text-[10px]">
+                {doctorQuestions.length}
+              </span>
+            )}
+          </span>
+          <span className="text-[11px] font-bold text-[#D65D76]">
+            {showDoctorPrep ? tr('Thu gọn', 'Close') : tr('Mở', 'Open')}
+          </span>
+        </button>
+        {showDoctorPrep && (
+          <div className="px-4 pb-4 space-y-3 border-t border-[#F3E4E0] pt-3">
+            <div className="bg-[#FFF9F6] rounded-2xl p-3 border border-[#F5E7E3] text-xs space-y-1 text-[#5D4B52]">
+              <p className="font-bold text-[#3D3136]">
+                {tr(`Tóm tắt tuần ${gestInfo.rawWeek} + ${gestInfo.dayOfWeek} ngày`, `Week ${gestInfo.rawWeek} + ${gestInfo.dayOfWeek}d Summary`)}
+              </p>
+              <p>
+                • {tr('Cân nặng:', 'Weight:')}{' '}
+                {latestWeight !== null
+                  ? `${latestWeight} kg (${totalGain !== null && totalGain >= 0 ? '+' : ''}${totalGain} kg)`
+                  : tr('Chưa cập nhật', 'Not logged')}
+              </p>
+              {sortedLogsDesc.find((l) => l.systolicBp !== undefined) && (
+                <p>
+                  • {tr('Huyết áp gần nhất:', 'Latest BP:')}{' '}
+                  {sortedLogsDesc.find((l) => l.systolicBp !== undefined)?.systolicBp}/
+                  {sortedLogsDesc.find((l) => l.systolicBp !== undefined)?.diastolicBp} mmHg
+                </p>
+              )}
+              {sortedLogsDesc[0]?.symptoms.length ? (
+                <p>
+                  • {tr('Triệu chứng gần đây:', 'Recent symptoms:')}{' '}
+                  {sortedLogsDesc[0].symptoms.map((s) => localizeSymptom(s, lang)).join(', ')}
+                </p>
+              ) : null}
+            </div>
+
+            {onUpdateDoctorQuestions && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newQuestion.trim()) return;
+                  onUpdateDoctorQuestions([...doctorQuestions, newQuestion.trim()]);
+                  setNewQuestion('');
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={newQuestion}
+                  onChange={(e) => setNewQuestion(e.target.value)}
+                  placeholder={tr('Ghi câu hỏi muốn hỏi bác sĩ lần tới...', 'Add question for your OB/GYN...')}
+                  className="flex-1 px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-2 rounded-xl bg-[#7BAE9B] text-white text-xs font-bold cursor-pointer"
+                >
+                  {tr('Thêm', 'Add')}
+                </button>
+              </form>
+            )}
+
+            {doctorQuestions.length > 0 && (
+              <div className="space-y-1.5">
+                {doctorQuestions.map((q, idx) => (
+                  <div
+                    key={`${q}-${idx}`}
+                    className="flex items-center justify-between gap-2 bg-[#FAF6F4] px-3 py-2 rounded-xl text-xs text-[#3D3136]"
+                  >
+                    <span>• {q}</span>
+                    {onUpdateDoctorQuestions && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateDoctorQuestions(doctorQuestions.filter((_, i) => i !== idx))
+                        }
+                        aria-label={tr('Xóa câu hỏi', 'Remove question')}
+                        className="text-[#B09BA3] hover:text-[#D9534F] cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Logs Timeline */}

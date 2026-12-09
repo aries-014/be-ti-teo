@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Circle,
   ExternalLink,
+  Heart,
+  HelpCircle,
   Hospital,
   Luggage,
   MapPin,
@@ -13,6 +15,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Syringe,
   Trash2,
 } from 'lucide-react';
@@ -35,6 +38,11 @@ import {
   type HospitalTier,
   type LiveHospitalRatesFeed,
 } from '../data/hospitalPackagesData';
+import {
+  BABY_NAME_SUGGESTIONS,
+  BIRTH_PLAN_OPTIONS,
+  PREGNANCY_QA_ITEMS,
+} from '../data/pregnancyCareExtras';
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
@@ -55,6 +63,8 @@ interface HandbookTabProps {
   onToggleChecklist: (id: string) => void;
   onAddChecklistItem: (item: ChecklistItem) => void;
   onDeleteChecklistItem: (id: string) => void;
+  onToggleBirthPlan?: (id: string) => void;
+  onToggleFavoriteName?: (name: string) => void;
 }
 
 const CATEGORY_LABELS: Record<ChecklistItem['category'], { vi: string; en: string }> = {
@@ -69,9 +79,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   onToggleChecklist,
   onAddChecklistItem,
   onDeleteChecklistItem,
+  onToggleBirthPlan,
+  onToggleFavoriteName,
 }) => {
   const { lang, tr } = useAppLanguage();
-  const [subTab, setSubTab] = useState<'nutrition' | 'benefits' | 'hospitals' | 'bag'>('nutrition');
+  const [subTab, setSubTab] = useState<'nutrition' | 'qa' | 'benefits' | 'hospitals' | 'bag'>('nutrition');
+  const [qaSearch, setQaSearch] = useState('');
+  const [qaSafetyFilter, setQaSafetyFilter] = useState<'all' | 'safe' | 'caution' | 'avoid'>('all');
+  const [nameGenderFilter, setNameGenderFilter] = useState<'all' | 'girl' | 'boy' | 'nickname'>('all');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | FoodCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'recommended' | 'limit' | 'avoid'>('all');
@@ -214,11 +229,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   return (
     <div className="space-y-4 pb-4">
-      <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#F5E9E4] rounded-2xl">
+      <div className="grid grid-cols-5 gap-1 p-1.5 bg-[#F5E9E4] rounded-2xl">
         <button
           type="button"
           onClick={() => setSubTab('nutrition')}
-          className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'nutrition' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -227,8 +242,18 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('qa')}
+          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+            subTab === 'qa' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
+          }`}
+        >
+          <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{tabLabels.qa}</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('benefits')}
-          className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'benefits' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -238,7 +263,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('hospitals')}
-          className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'hospitals' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -248,7 +273,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('bag')}
-          className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'bag' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -256,6 +281,173 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <span>{tabLabels.bag}</span>
         </button>
       </div>
+
+      {subTab === 'qa' && (
+        <div className="space-y-4">
+          {/* A-Z Medical Q&A */}
+          <section className="space-y-3">
+            <div className="bg-gradient-to-r from-[#FDF0F3] to-[#EEF5FA] rounded-3xl p-4 border border-[#F3E4E0]">
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <HelpCircle className="w-4 h-4 text-[#D65D76]" />
+                {tr('Hỏi đáp Y khoa A–Z & Triệu chứng', 'Pregnancy Q&A & Symptoms A–Z')}
+              </h3>
+              <p className="text-xs text-[#6E5C63] mt-1">
+                {tr(
+                  'Tổng hợp giải đáp chuẩn từ What to Expect, BabyCenter, ACOG & Bộ Y tế cho những thắc mắc mẹ bầu hay gặp nhất.',
+                  'Evidence-based answers curated from What to Expect, BabyCenter & ACOG guidelines.'
+                )}
+              </p>
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#9A878E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={qaSearch}
+                onChange={(e) => setQaSearch(e.target.value)}
+                placeholder={tr(
+                  'Tìm: đi máy bay, đau bẹn, nằm ngửa, nhuộm tóc, gò giả...',
+                  'Search: flying, round ligament, sleeping on back, hair dye...'
+                )}
+                className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs"
+              />
+            </div>
+
+            <div className="flex gap-1.5 flex-wrap">
+              {(
+                [
+                  { id: 'all', label: tr('Tất cả', 'All') },
+                  { id: 'safe', label: tr('An toàn', 'Safe') },
+                  { id: 'caution', label: tr('Cẩn trọng', 'Caution') },
+                  { id: 'avoid', label: tr('Cần tránh', 'Avoid') },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setQaSafetyFilter(f.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition ${
+                    qaSafetyFilter === f.id
+                      ? 'bg-[#E87A90] text-white'
+                      : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2.5">
+              {PREGNANCY_QA_ITEMS.filter((item) => {
+                if (qaSafetyFilter !== 'all' && item.safety !== qaSafetyFilter) return false;
+                const q = qaSearch.trim().toLowerCase();
+                if (!q) return true;
+                return [item.questionVi, item.questionEn, item.answerVi, item.answerEn, item.source]
+                  .join(' ')
+                  .toLowerCase()
+                  .includes(q);
+              }).map((item) => {
+                const badge =
+                  item.safety === 'safe'
+                    ? { label: tr('An toàn', 'Safe'), cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
+                    : item.safety === 'caution'
+                      ? { label: tr('Cẩn trọng', 'Caution'), cls: 'bg-[#FFF3E0] text-[#AD6B24]' }
+                      : { label: tr('Cần tránh', 'Avoid'), cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-xs font-bold text-[#3D3136] leading-snug">
+                        {lang === 'en' ? item.questionEn : item.questionVi}
+                      </h4>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5D4B52] leading-relaxed">
+                      {lang === 'en' ? item.answerEn : item.answerVi}
+                    </p>
+                    <p className="text-[10px] text-[#8A777D] font-semibold">
+                      {tr('Nguồn tham khảo:', 'Source:')} {item.source}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Baby Name Suggestions */}
+          <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#E87A90]" />
+                {tr('Gợi ý đặt tên hay cho bé', 'Baby Name Ideas & Favorites')}
+              </h3>
+              <span className="text-[11px] font-bold text-[#D65D76]">
+                {(state.favoriteBabyNames ?? []).length} ♥
+              </span>
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {(
+                [
+                  { id: 'all', label: tr('Tất cả', 'All') },
+                  { id: 'girl', label: tr('Bé gái 🌸', 'Girl 🌸') },
+                  { id: 'boy', label: tr('Bé trai 🌱', 'Boy 🌱') },
+                  { id: 'nickname', label: tr('Tên ở nhà 🧸', 'Nicknames 🧸') },
+                ] as const
+              ).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setNameGenderFilter(g.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition ${
+                    nameGenderFilter === g.id
+                      ? 'bg-[#7BAE9B] text-white'
+                      : 'bg-[#FAF6F4] text-[#6E5C63]'
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {BABY_NAME_SUGGESTIONS.filter(
+                (n) => nameGenderFilter === 'all' || n.gender === nameGenderFilter
+              ).map((item) => {
+                const fav = (state.favoriteBabyNames ?? []).includes(item.name);
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    onClick={() => onToggleFavoriteName?.(item.name)}
+                    className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                      fav
+                        ? 'bg-[#FDF0F3] border-[#E87A90]'
+                        : 'bg-[#FFFBF9] border-[#EFE0DC]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-[#3D3136]">{item.name}</span>
+                      <Heart
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          fav ? 'fill-[#E87A90] text-[#E87A90]' : 'text-[#C7B3BA]'
+                        }`}
+                      />
+                    </div>
+                    <p className="text-[10px] text-[#6E5C63] mt-0.5 leading-snug">
+                      {lang === 'en' ? item.meaningEn : item.meaningVi}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
 
       {subTab === 'nutrition' && (
         <div className="space-y-3">
@@ -896,6 +1088,51 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
       {subTab === 'bag' && (
         <div className="space-y-4">
+          {/* Birth Plan Checklist (inspired by BabyCenter & What to Expect) */}
+          <section className="bg-gradient-to-br from-[#FDF0F3] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#D65D76]" />
+                {tr('Kế hoạch vượt cạn (Birth Plan)', 'My Birth Plan Preferences')}
+              </h3>
+              <span className="text-[11px] font-bold text-[#3F7A61]">
+                {(state.birthPlanIds ?? []).length}/{BIRTH_PLAN_OPTIONS.length}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#6E5C63]">
+              {tr(
+                'Tích chọn các mong muốn khi đi sinh để trao đổi trước cùng bác sĩ và người thân đồng hành:',
+                'Select your labor & newborn care preferences to review ahead with your OB team and partner:'
+              )}
+            </p>
+            <div className="space-y-1.5">
+              {BIRTH_PLAN_OPTIONS.map((opt) => {
+                const picked = (state.birthPlanIds ?? []).includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onToggleBirthPlan?.(opt.id)}
+                    className={`w-full flex items-center gap-2.5 p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                      picked
+                        ? 'bg-white border-[#7BAE9B] shadow-xs'
+                        : 'bg-white/70 border-[#EFE0DC]'
+                    }`}
+                  >
+                    {picked ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#5D9B84] shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-[#C7B3BA] shrink-0" />
+                    )}
+                    <span className="text-xs font-medium text-[#3D3136]">
+                      {lang === 'en' ? opt.labelEn : opt.labelVi}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0]">
             <div className="flex justify-between text-xs font-bold text-[#3D3136] mb-1.5">
               <span>{tr('Tiến độ chuẩn bị giỏ đi sinh', 'Hospital Bag Readiness')}</span>

@@ -552,6 +552,30 @@ export function App() {
     setState((prev) => ({ ...prev, premiumPackage }));
   };
 
+  const handleToggleBirthPlan = (id: string) => {
+    setState((prev) => {
+      const current = prev.birthPlanIds ?? [];
+      const next = current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id];
+      return { ...prev, birthPlanIds: next };
+    });
+  };
+
+  const handleToggleFavoriteName = (name: string) => {
+    setState((prev) => {
+      const current = prev.favoriteBabyNames ?? [];
+      const next = current.includes(name)
+        ? current.filter((n) => n !== name)
+        : [...current, name];
+      return { ...prev, favoriteBabyNames: next };
+    });
+  };
+
+  const handleUpdateDoctorQuestions = (doctorQuestions: string[]) => {
+    setState((prev) => ({ ...prev, doctorQuestions }));
+  };
+
   return wrapLang(
     <div className="min-h-screen bg-[#F7ECE6] flex justify-center">
       <div className="w-full max-w-md min-h-screen bg-[#FFFBF7] flex flex-col shadow-xl shadow-[#E87A90]/10 relative">
@@ -617,8 +641,10 @@ export function App() {
             <HealthTab
               profile={profile}
               logs={state.healthLogs}
+              doctorQuestions={state.doctorQuestions ?? []}
               onAddLog={handleAddHealthLog}
               onDeleteLog={handleDeleteHealthLog}
+              onUpdateDoctorQuestions={handleUpdateDoctorQuestions}
             />
           )}
 
@@ -680,6 +706,8 @@ export function App() {
               onToggleChecklist={handleToggleChecklist}
               onAddChecklistItem={handleAddChecklistItem}
               onDeleteChecklistItem={handleDeleteChecklistItem}
+              onToggleBirthPlan={handleToggleBirthPlan}
+              onToggleFavoriteName={handleToggleFavoriteName}
             />
           )}
 
