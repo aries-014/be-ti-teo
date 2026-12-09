@@ -2,6 +2,7 @@ import type { LiveHospitalRatesFeed } from '../data/hospitalPackagesData';
 import type {
   FamilyMember,
   FamilyMessage,
+  FamilyPhoto,
   FamilyRole,
   FamilyRoomState,
   FamilySharedSnapshot,
@@ -228,6 +229,35 @@ export function extractRoomMembers(room: FamilyRoomState | null): FamilyMember[]
 export function extractRoomMessages(room: FamilyRoomState | null): FamilyMessage[] {
   if (!room?.messages) return [];
   return Object.values(room.messages).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function uploadRoomPhoto(roomCode: string, photo: FamilyPhoto): Promise<FamilyPhoto> {
+  const code = normalizeRoomCode(roomCode);
+  if (!code) {
+    throw new Error('Mã phòng gia đình không hợp lệ.');
+  }
+  await rtdbRequest(`/rooms/${code}/photos/${encodeURIComponent(photo.id)}.json`, {
+    method: 'PUT',
+    body: JSON.stringify(photo),
+  });
+  await rtdbRequest(`/rooms/${code}.json`, {
+    method: 'PATCH',
+    body: JSON.stringify({ updatedAt: new Date().toISOString() }),
+  });
+  return photo;
+}
+
+export async function deleteRoomPhoto(roomCode: string, photoId: string): Promise<void> {
+  const code = normalizeRoomCode(roomCode);
+  if (!code) return;
+  await rtdbRequest(`/rooms/${code}/photos/${encodeURIComponent(photoId)}.json`, {
+    method: 'DELETE',
+  });
+}
+
+export function extractRoomPhotos(room: FamilyRoomState | null): FamilyPhoto[] {
+  if (!room?.photos) return [];
+  return Object.values(room.photos).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function fetchLiveHospitalRates(): Promise<LiveHospitalRatesFeed | null> {

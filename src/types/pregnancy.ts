@@ -169,6 +169,19 @@ export interface FamilyMessage {
   createdAt: string;
 }
 
+export interface FamilyPhoto {
+  id: string;
+  title: string;
+  takenDate: string; // YYYY-MM-DD
+  week?: number;
+  uploaderName: string;
+  uploaderRole: string;
+  uploaderDeviceId: string;
+  category: 'mom_baby' | 'ultrasound' | 'family_moment';
+  dataUrl: string;
+  createdAt: string;
+}
+
 export interface FamilyRoomState {
   roomCode: string;
   createdAt: string;
@@ -177,6 +190,7 @@ export interface FamilyRoomState {
   snapshot: FamilySharedSnapshot;
   members?: Record<string, FamilyMember>;
   messages?: Record<string, FamilyMessage>;
+  photos?: Record<string, FamilyPhoto>;
 }
 
 export interface JoinedFamilySession {
@@ -248,6 +262,7 @@ export interface PregnancyAppState {
   /** Map of YYYY-MM-DD -> array of completed exercise IDs */
   exerciseLogs: Record<string, string[]>;
   familyMembers: FamilyMember[];
+  familyPhotos?: FamilyPhoto[];
   familyShareSettings: FamilyShareSettings;
   familyRoomCode?: string;
   joinedFamilySession?: JoinedFamilySession | null;

@@ -264,7 +264,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               type="button"
               onClick={() => setPreviewWeek((w) => Math.max(1, w - 1))}
               disabled={previewWeek <= 1}
-              aria-label="Tuần trước"
+              aria-label={tr('Tuần trước', 'Previous week')}
               className="w-7 h-7 rounded-xl bg-[#FAF2EE] hover:bg-[#F4E4DE] disabled:opacity-40 flex items-center justify-center text-[#5D4B52] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -275,14 +275,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 onClick={() => setPreviewWeek(info.week)}
                 className="px-2 py-1 rounded-lg bg-[#FDF0F3] text-[#D65D76] text-[11px] font-bold cursor-pointer"
               >
-                Hiện tại
+                {tr('Hiện tại', 'Current')}
               </button>
             )}
             <button
               type="button"
               onClick={() => setPreviewWeek((w) => Math.min(42, w + 1))}
               disabled={previewWeek >= 42}
-              aria-label="Tuần sau"
+              aria-label={tr('Tuần sau', 'Next week')}
               className="w-7 h-7 rounded-xl bg-[#FAF2EE] hover:bg-[#F4E4DE] disabled:opacity-40 flex items-center justify-center text-[#5D4B52] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
@@ -303,7 +303,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#5D4B52] flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-[#E87A90]" />
-              Ảnh siêu âm tuần {previewWeek} ({weekPhotos.length})
+              {tr(`Ảnh siêu âm tuần ${previewWeek}`, `Week ${previewWeek} Ultrasound`)} ({weekPhotos.length})
             </span>
             <button
               type="button"
@@ -312,7 +312,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#D65D76] text-xs font-bold cursor-pointer transition disabled:opacity-50"
             >
               <ImagePlus className="w-3.5 h-3.5" />
-              {isCompressing ? 'Đang tải...' : 'Thêm ảnh'}
+              {isCompressing ? tr('Đang tải...', 'Uploading...') : tr('Thêm ảnh', 'Add Photo')}
             </button>
           </div>
 
@@ -331,14 +331,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <div className="relative rounded-xl overflow-hidden bg-[#1D1A1B]">
                 <img
                   src={pendingDataUrl}
-                  alt="Xem trước ảnh siêu âm"
+                  alt={tr('Xem trước ảnh siêu âm', 'Ultrasound preview')}
                   className="w-full h-44 object-contain"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[10px] font-semibold text-[#6E5C63] mb-1">
-                    Ngày đi siêu âm
+                    {tr('Ngày đi siêu âm', 'Scan Date')}
                   </label>
                   <input
                     type="date"
@@ -349,10 +349,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] font-semibold text-[#6E5C63] mb-1">
-                    Lưu vào tuần
+                    {tr('Lưu vào tuần', 'Save to week')}
                   </label>
                   <div className="px-2.5 py-1.5 rounded-xl border border-[#EFE0DC] bg-[#FAF4F1] text-xs font-bold text-[#D65D76]">
-                    Tuần {previewWeek}
+                    {tr('Tuần', 'Week')} {previewWeek}
                   </div>
                 </div>
               </div>
@@ -360,7 +360,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 type="text"
                 value={photoNotes}
                 onChange={(e) => setPhotoNotes(e.target.value)}
-                placeholder="Ghi chú siêu âm (VD: Tim thai 148 l/p, cân nặng 600g...)"
+                placeholder={tr(
+                  'Ghi chú siêu âm (VD: Tim thai 148 l/p, cân nặng 600g...)',
+                  'Scan notes (e.g. Heartbeat 148 bpm, weight 600g...)'
+                )}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-white text-xs"
               />
               <div className="flex gap-2">
@@ -369,13 +372,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   onClick={() => setPendingDataUrl(null)}
                   className="px-3 py-2 rounded-xl bg-[#FAF2EE] text-[#6E5C63] text-xs font-bold cursor-pointer"
                 >
-                  Hủy
+                  {tr('Hủy', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex-1 py-2 rounded-xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold cursor-pointer"
                 >
-                  Lưu ảnh siêu âm
+                  {tr('Lưu ảnh siêu âm', 'Save Ultrasound')}
                 </button>
               </div>
             </form>
@@ -396,17 +399,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   >
                     <img
                       src={photo.dataUrl}
-                      alt={photo.notes || `Ảnh siêu âm tuần ${photo.week}`}
+                      alt={photo.notes || `Ultrasound week ${photo.week}`}
                       className="w-full h-48 object-contain"
                     />
                     <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-semibold inline-flex items-center gap-1">
-                      <ZoomIn className="w-3 h-3" /> Phóng to
+                      <ZoomIn className="w-3 h-3" /> {tr('Phóng to', 'Zoom')}
                     </span>
                   </button>
                   <div className="px-3 py-2 flex items-center justify-between gap-2 bg-white">
                     <div className="min-w-0">
                       <p className="text-[11px] font-bold text-[#3D3136]">
-                        Chụp ngày {formatDisplayDateVi(photo.takenDate)}
+                        {tr('Chụp ngày', 'Taken')} {formatDisplayDateVi(photo.takenDate)}
                       </p>
                       {photo.notes && (
                         <p className="text-xs text-[#6E5C63] truncate">{photo.notes}</p>
@@ -415,7 +418,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteUltrasoundPhoto(photo.id)}
-                      aria-label="Xóa ảnh siêu âm"
+                      aria-label={tr('Xóa ảnh siêu âm', 'Delete ultrasound photo')}
                       className="p-1.5 rounded-xl text-[#B09BA3] hover:text-[#D9534F] hover:bg-[#FDECEC] cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -435,10 +438,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   <ImagePlus className="w-5 h-5" />
                 </span>
                 <p className="text-xs font-bold text-[#3D3136]">
-                  Chưa có ảnh siêu âm tuần {previewWeek}
+                  {tr(`Chưa có ảnh siêu âm tuần ${previewWeek}`, `No Week ${previewWeek} ultrasound photo yet`)}
                 </p>
                 <p className="text-[11px] text-[#7A686E] mt-0.5">
-                  Chạm để chọn hoặc chụp ảnh phiếu siêu âm của bé lưu vào đây
+                  {tr(
+                    'Chạm để chọn hoặc chụp ảnh phiếu siêu âm của bé lưu vào đây',
+                    "Tap to upload or capture baby's ultrasound photo"
+                  )}
                 </p>
               </button>
             )
@@ -447,7 +453,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           {/* Quick jump pills for other weeks that have ultrasound photos */}
           {otherWeeksWithPhotos.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              <span className="text-[11px] text-[#7A686E]">Ảnh đã lưu ở tuần:</span>
+              <span className="text-[11px] text-[#7A686E]">
+                {tr('Ảnh đã lưu ở tuần:', 'Saved weeks:')}
+              </span>
               {otherWeeksWithPhotos.map((wk) => (
                 <button
                   key={wk}
@@ -455,7 +463,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   onClick={() => setPreviewWeek(wk)}
                   className="px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#D65D76] text-[11px] font-bold cursor-pointer"
                 >
-                  Tuần {wk}
+                  {tr('Tuần', 'Wk')} {wk}
                 </button>
               ))}
             </div>
@@ -468,7 +476,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs text-[#7A686E]">
-              {profile.babyNickname} tuần này cỡ như
+              {tr(`${profile.babyNickname} tuần này cỡ như`, `${profile.babyNickname} is the size of`)}
             </p>
             <p className="text-base font-bold text-[#3D3136] truncate">
               {guide.fruitName}
@@ -489,11 +497,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
         <div className="mt-3 space-y-2">
           <div className="text-xs leading-relaxed text-[#4F4046] bg-[#FAF6F4] rounded-2xl p-3">
-            <span className="font-bold text-[#D65D76]">Bé đang lớn: </span>
+            <span className="font-bold text-[#D65D76]">{tr('Bé đang lớn: ', 'Baby growth: ')}</span>
             {guide.babyHighlight}
           </div>
           <div className="text-xs leading-relaxed text-[#3F6355] bg-[#EFF7F3] rounded-2xl p-3">
-            <span className="font-bold">Lời khuyên cho mẹ: </span>
+            <span className="font-bold">{tr('Lời khuyên cho mẹ: ', 'Tip for Mom: ')}</span>
             {guide.momTip}
           </div>
         </div>
@@ -530,14 +538,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               onClick={() => onUpdateWater(Math.max(0, todayWaterCups - 1))}
               className="flex-1 py-1.5 rounded-xl bg-[#F6F1EE] hover:bg-[#EDE4DF] text-xs font-bold text-[#5D4B52] cursor-pointer"
             >
-              -1 ly
+              {tr('-1 ly', '-1 cup')}
             </button>
             <button
               type="button"
               onClick={() => onUpdateWater(todayWaterCups + 1)}
               className="flex-1 py-1.5 rounded-xl bg-[#E6F4F8] hover:bg-[#D5ECF3] text-xs font-bold text-[#3A8499] cursor-pointer"
             >
-              +1 ly
+              {tr('+1 ly', '+1 cup')}
             </button>
           </div>
         </section>
@@ -560,14 +568,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   {latestWeightLog.weightKg} kg
                 </p>
                 <p className="text-[11px] text-[#7A686E]">
-                  {currentGain !== null && currentGain >= 0 ? `+${currentGain}` : currentGain} kg so với trước bầu
+                  {currentGain !== null && currentGain >= 0 ? `+${currentGain}` : currentGain} kg{' '}
+                  {tr('so với trước bầu', 'from pre-pregnancy')}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-xs font-semibold text-[#D65D76]">Chưa ghi hôm nay</p>
+                <p className="text-xs font-semibold text-[#D65D76]">
+                  {tr('Chưa ghi hôm nay', 'Not logged today')}
+                </p>
                 <p className="text-[11px] text-[#7A686E] mt-0.5">
-                  Khuyến nghị tuần này: +{weightRec.expectedMinAtWeek}–{weightRec.expectedMaxAtWeek} kg
+                  {tr('Khuyến nghị tuần này:', 'Weekly target:')} +{weightRec.expectedMinAtWeek}–
+                  {weightRec.expectedMaxAtWeek} kg
                 </p>
               </>
             )}
@@ -639,7 +651,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#B86B4B] flex items-center gap-1.5">
-              <Calendar className="w-4 h-4" /> Mốc khám sắp tới (Tuần {nextMilestone.weekFrom}–{nextMilestone.weekTo})
+              <Calendar className="w-4 h-4" />{' '}
+              {tr(
+                `Mốc khám sắp tới (Tuần ${nextMilestone.weekFrom}–${nextMilestone.weekTo})`,
+                `Upcoming Checkup (Weeks ${nextMilestone.weekFrom}–${nextMilestone.weekTo})`
+              )}
             </span>
             <ChevronRight className="w-4 h-4 text-[#B86B4B]" />
           </div>
@@ -672,7 +688,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               </p>
             ))}
             <p className="text-[11px] text-[#8A6868] pt-1 italic">
-              Lưu ý: Ứng dụng chỉ hỗ trợ theo dõi tại nhà, không thay thế chẩn đoán của bác sĩ chuyên khoa.
+              {tr(
+                'Lưu ý: Ứng dụng chỉ hỗ trợ theo dõi tại nhà, không thay thế chẩn đoán của bác sĩ chuyên khoa.',
+                'Note: This app supports home tracking only and does not replace medical diagnosis.'
+              )}
             </p>
           </div>
         )}
@@ -691,16 +710,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 text-white">
               <div>
                 <p className="text-xs font-bold">
-                  Ảnh siêu âm Tuần {zoomPhoto.week}
+                  {tr(`Ảnh siêu âm Tuần ${zoomPhoto.week}`, `Week ${zoomPhoto.week} Ultrasound`)}
                 </p>
                 <p className="text-[11px] text-white/70">
-                  Chụp ngày {formatDisplayDateVi(zoomPhoto.takenDate)}
+                  {tr('Chụp ngày', 'Taken')} {formatDisplayDateVi(zoomPhoto.takenDate)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setZoomPhoto(null)}
-                aria-label="Đóng xem ảnh"
+                aria-label={tr('Đóng xem ảnh', 'Close viewer')}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />

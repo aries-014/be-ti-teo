@@ -154,6 +154,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
   onSave,
   onDelete,
 }) => {
+  const { lang, tr } = useAppLanguage();
   const [isRunning, setIsRunning] = useState(false);
   const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -213,7 +214,10 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
     <div className="space-y-4">
       <section className="bg-white rounded-3xl p-5 border border-[#F3E4E0] shadow-xs text-center">
         <p className="text-xs text-[#7A686E]">
-          Mục tiêu chuẩn: <span className="font-bold text-[#3D3136]">10 cử động trong tối đa 2 giờ</span>
+          {tr('Mục tiêu chuẩn:', 'Daily goal:')}{' '}
+          <span className="font-bold text-[#3D3136]">
+            {tr('10 cử động trong tối đa 2 giờ', '10 kicks within up to 2 hours')}
+          </span>
         </p>
 
         {/* Big Tap Button */}
@@ -228,7 +232,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
             <Footprints className="w-10 h-10 mb-1" />
             <span className="text-3xl font-extrabold leading-none">{kicks}</span>
             <span className="text-xs font-semibold mt-1 opacity-95">
-              {isRunning ? `${babyNickname} vừa đạp!` : 'Chạm khi bé đạp'}
+              {isRunning ? tr(`${babyNickname} vừa đạp!`, `${babyNickname} kicked!`) : tr('Chạm khi bé đạp', 'Tap on kick')}
             </span>
           </button>
         </div>
@@ -236,9 +240,9 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
         {/* Timer & Progress */}
         <div className="bg-[#FFF9F6] rounded-2xl p-3 border border-[#F6E8E4]">
           <div className="flex justify-between text-xs font-bold text-[#5D4B52] mb-1.5">
-            <span>Thời gian: {formatDuration(elapsedSec)}</span>
+            <span>{tr('Thời gian:', 'Elapsed:')} {formatDuration(elapsedSec)}</span>
             <span className={kicks >= 10 ? 'text-[#4C826D]' : 'text-[#D65D76]'}>
-              {kicks}/10 lần {kicks >= 10 ? '✓ Đạt mốc' : ''}
+              {kicks}/10 {tr('lần', 'kicks')} {kicks >= 10 ? tr('✓ Đạt mốc', '✓ Goal met') : ''}
             </span>
           </div>
           <div className="h-2 bg-[#F2E4E0] rounded-full overflow-hidden">
@@ -257,7 +261,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Ghi chú nhanh (VD: Sau ăn tối...)"
+              placeholder={tr('Ghi chú nhanh (VD: Sau ăn tối...)', 'Quick note (e.g. After dinner...)')}
               className="w-full px-3.5 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
             />
             <div className="flex gap-2">
@@ -267,14 +271,14 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
                 disabled={kicks === 0}
                 className="px-3 py-2.5 rounded-2xl bg-[#FAF2EE] text-[#5D4B52] text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40"
               >
-                <Undo2 className="w-3.5 h-3.5" /> Hoàn tác
+                <Undo2 className="w-3.5 h-3.5" /> {tr('Hoàn tác', 'Undo')}
               </button>
               <button
                 type="button"
                 onClick={handleReset}
                 className="px-3 py-2.5 rounded-2xl bg-[#FAF2EE] text-[#5D4B52] text-xs font-bold flex items-center gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
+                <RotateCcw className="w-3.5 h-3.5" /> {tr('Đặt lại', 'Reset')}
               </button>
               <button
                 type="button"
@@ -282,7 +286,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
                 disabled={kicks === 0}
                 className="flex-1 py-2.5 rounded-2xl bg-[#7BAE9B] hover:bg-[#669B87] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
-                <Save className="w-4 h-4" /> Lưu phiên
+                <Save className="w-4 h-4" /> {tr('Lưu phiên', 'Save Session')}
               </button>
             </div>
           </div>
@@ -291,21 +295,27 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
 
       {/* Kick History */}
       <section className="space-y-2">
-        <h3 className="text-sm font-bold text-[#3D3136]">Lịch sử đếm cử động ({sessions.length})</h3>
+        <h3 className="text-sm font-bold text-[#3D3136]">
+          {tr(`Lịch sử đếm cử động (${sessions.length})`, `Kick History (${sessions.length})`)}
+        </h3>
         {sessions.length === 0 ? (
           <div className="bg-white rounded-3xl p-5 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-            Chưa có phiên đếm nào được lưu. Mẹ nên đếm cử động thai đều đặn từ tuần 28 trở đi nhé.
+            {tr(
+              'Chưa có phiên đếm nào được lưu. Mẹ nên đếm cử động thai đều đặn từ tuần 28 trở đi nhé.',
+              'No kick sessions saved yet. Daily kick counting is recommended from Week 28.'
+            )}
           </div>
         ) : (
           [...sessions]
             .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
             .map((s) => {
               const dt = new Date(s.startedAt);
-              const dateLabel = dt.toLocaleDateString('vi-VN', {
+              const locale = lang === 'en' ? 'en-US' : 'vi-VN';
+              const dateLabel = dt.toLocaleDateString(locale, {
                 day: '2-digit',
                 month: '2-digit',
               });
-              const timeLabel = dt.toLocaleTimeString('vi-VN', {
+              const timeLabel = dt.toLocaleTimeString(locale, {
                 hour: '2-digit',
                 minute: '2-digit',
               });
@@ -327,7 +337,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
                             : 'bg-[#FFF5E8] text-[#B86B38]'
                         }`}
                       >
-                        {s.kickCount} lần / {formatDuration(s.durationSeconds)}
+                        {s.kickCount} {tr('lần', 'kicks')} / {formatDuration(s.durationSeconds)}
                       </span>
                     </div>
                     {s.notes && <p className="text-[11px] text-[#7A686E] mt-1">{s.notes}</p>}
@@ -335,7 +345,7 @@ const KickCounterView: React.FC<KickCounterViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onDelete(s.id)}
-                    aria-label="Xóa phiên"
+                    aria-label={tr('Xóa phiên', 'Delete session')}
                     className="p-1.5 rounded-xl text-[#B09BA3] hover:text-[#D9534F] hover:bg-[#FDECEC] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -362,6 +372,7 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
   onDelete,
   onClear,
 }) => {
+  const { lang, tr } = useAppLanguage();
   const [activeStartMs, setActiveStartMs] = useState<number | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [intensity, setIntensity] = useState<'mild' | 'moderate' | 'strong'>('moderate');
@@ -415,9 +426,12 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
         <div className="rounded-3xl bg-[#FDECEC] border border-[#F5B8B8] p-4 flex items-start gap-2.5 text-[#A93838]">
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="text-xs">
-            <p className="font-bold">Đạt dấu hiệu quy tắc 5-1-1!</p>
+            <p className="font-bold">{tr('Đạt dấu hiệu quy tắc 5-1-1!', '5-1-1 Rule Triggered!')}</p>
             <p className="mt-0.5">
-              Các cơn gò xuất hiện đều đặn (cách nhau ≤ 5 phút, kéo dài ~1 phút trong khoảng 1 giờ). Mẹ hãy chuẩn bị đồ đi sinh và liên hệ ngay bệnh viện / bác sĩ!
+              {tr(
+                'Các cơn gò xuất hiện đều đặn (cách nhau ≤ 5 phút, kéo dài ~1 phút trong khoảng 1 giờ). Mẹ hãy chuẩn bị đồ đi sinh và liên hệ ngay bệnh viện / bác sĩ!',
+                'Contractions are ~5 mins apart, lasting ~1 min for ~1 hour. Pack your bag and call your hospital / doctor now!'
+              )}
             </p>
           </div>
         </div>
@@ -425,9 +439,14 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
 
       <section className="bg-white rounded-3xl p-5 border border-[#F3E4E0] shadow-xs text-center space-y-4">
         <div>
-          <h3 className="text-sm font-bold text-[#3D3136]">Bộ đếm cơn gò chuyển dạ</h3>
+          <h3 className="text-sm font-bold text-[#3D3136]">
+            {tr('Bộ đếm cơn gò chuyển dạ', 'Contraction Timer')}
+          </h3>
           <p className="text-[11px] text-[#7A686E] mt-0.5">
-            Quy tắc 5-1-1: Gò cách nhau ≤ 5 phút · Kéo dài ≥ 1 phút · Liên tục trong 1 giờ
+            {tr(
+              'Quy tắc 5-1-1: Gò cách nhau ≤ 5 phút · Kéo dài ≥ 1 phút · Liên tục trong 1 giờ',
+              '5-1-1 Rule: ≤ 5 min apart · ≥ 1 min duration · Consistently for 1 hour'
+            )}
           </p>
         </div>
 
@@ -444,13 +463,15 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
             <>
               <Square className="w-8 h-8 mb-1 fill-current" />
               <span className="text-2xl font-extrabold">{formatDuration(elapsedSec)}</span>
-              <span className="text-xs font-semibold mt-1">Hết cơn gò</span>
+              <span className="text-xs font-semibold mt-1">{tr('Hết cơn gò', 'End Contraction')}</span>
             </>
           ) : (
             <>
               <Activity className="w-9 h-9 mb-1" />
-              <span className="text-sm font-bold">Bắt đầu gò</span>
-              <span className="text-[11px] opacity-90 mt-0.5">Chạm khi bụng cứng lên</span>
+              <span className="text-sm font-bold">{tr('Bắt đầu gò', 'Start Timer')}</span>
+              <span className="text-[11px] opacity-90 mt-0.5">
+                {tr('Chạm khi bụng cứng lên', 'Tap when belly tightens')}
+              </span>
             </>
           )}
         </button>
@@ -459,9 +480,9 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
         <div className="flex items-center justify-center gap-2">
           {(
             [
-              { value: 'mild', label: 'Nhẹ' },
-              { value: 'moderate', label: 'Vừa' },
-              { value: 'strong', label: 'Mạnh' },
+              { value: 'mild', label: tr('Nhẹ', 'Mild') },
+              { value: 'moderate', label: tr('Vừa', 'Moderate') },
+              { value: 'strong', label: tr('Mạnh', 'Strong') },
             ] as const
           ).map((item) => (
             <button
@@ -474,7 +495,7 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
                   : 'bg-[#FFFBF9] border-[#EFE0DC] text-[#6E5C63]'
               }`}
             >
-              Mức {item.label}
+              {tr('Mức', '')} {item.label}
             </button>
           ))}
         </div>
@@ -483,13 +504,13 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
         {contractions.length > 0 && (
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <div className="bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3]">
-              <p className="text-[11px] text-[#7A686E]">TB thời lượng</p>
+              <p className="text-[11px] text-[#7A686E]">{tr('TB thời lượng', 'Avg Duration')}</p>
               <p className="text-sm font-extrabold text-[#3D3136]">
                 {formatDuration(stats511.avgDurationSec)}
               </p>
             </div>
             <div className="bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3]">
-              <p className="text-[11px] text-[#7A686E]">TB khoảng cách</p>
+              <p className="text-[11px] text-[#7A686E]">{tr('TB khoảng cách', 'Avg Frequency')}</p>
               <p className="text-sm font-extrabold text-[#3D3136]">
                 {stats511.avgIntervalSec !== null
                   ? formatDuration(stats511.avgIntervalSec)
@@ -504,7 +525,7 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-[#3D3136]">
-            Các cơn gò gần đây ({contractions.length})
+            {tr(`Các cơn gò gần đây (${contractions.length})`, `Recent Contractions (${contractions.length})`)}
           </h3>
           {contractions.length > 0 && (
             <button
@@ -512,24 +533,31 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
               onClick={onClear}
               className="text-xs font-semibold text-[#C94A4A] hover:underline cursor-pointer"
             >
-              Xóa tất cả
+              {tr('Xóa tất cả', 'Clear All')}
             </button>
           )}
         </div>
 
         {sortedDesc.length === 0 ? (
           <div className="bg-white rounded-3xl p-5 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-            Chưa ghi nhận cơn gò nào.
+            {tr('Chưa ghi nhận cơn gò nào.', 'No contractions logged yet.')}
           </div>
         ) : (
           sortedDesc.map((c) => {
-            const startTime = new Date(c.startedAt).toLocaleTimeString('vi-VN', {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-            });
+            const startTime = new Date(c.startedAt).toLocaleTimeString(
+              lang === 'en' ? 'en-US' : 'vi-VN',
+              {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              }
+            );
             const intensityLabel =
-              c.intensity === 'mild' ? 'Nhẹ' : c.intensity === 'strong' ? 'Mạnh' : 'Vừa';
+              c.intensity === 'mild'
+                ? tr('Nhẹ', 'Mild')
+                : c.intensity === 'strong'
+                  ? tr('Mạnh', 'Strong')
+                  : tr('Vừa', 'Moderate');
 
             return (
               <div
@@ -540,7 +568,7 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#3D3136]">{startTime}</span>
                     <span className="px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#C84E68] font-bold text-[10px]">
-                      Kéo dài {formatDuration(c.durationSeconds)}
+                      {tr('Kéo dài', 'Lasted')} {formatDuration(c.durationSeconds)}
                     </span>
                     <span className="text-[10px] text-[#7A686E] font-semibold">
                       ({intensityLabel})
@@ -548,14 +576,14 @@ const ContractionTimerView: React.FC<ContractionTimerViewProps> = ({
                   </div>
                   {c.intervalSeconds !== undefined && (
                     <p className="text-[11px] text-[#7A686E] mt-0.5">
-                      Cách cơn trước: {formatDuration(c.intervalSeconds)}
+                      {tr('Cách cơn trước:', 'Interval:')} {formatDuration(c.intervalSeconds)}
                     </p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => onDelete(c.id)}
-                  aria-label="Xóa cơn gò"
+                  aria-label={tr('Xóa cơn gò', 'Delete contraction')}
                   className="p-1.5 rounded-xl text-[#B09BA3] hover:text-[#D9534F] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -580,6 +608,7 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
   exerciseLogs,
   onToggleExerciseToday,
 }) => {
+  const { tr } = useAppLanguage();
   const [trimesterFilter, setTrimesterFilter] = useState<'all' | 1 | 2 | 3>(currentTrimester);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const todayStr = formatLocalDate(new Date());
@@ -611,10 +640,14 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
           <div>
             <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 text-[#D65D76]" />
-              Bài tập tốt cho mẹ & bé
+              {tr('Bài tập tốt cho mẹ & bé', 'Prenatal Exercises')}
             </h3>
             <p className="text-[11px] text-[#6E5C63] mt-0.5">
-              Hôm nay đã tập: <span className="font-bold text-[#3F7A61]">{completedToday.length} bài</span> · Gợi ý theo Tam cá nguyệt {currentTrimester}
+              {tr('Hôm nay đã tập:', 'Completed today:')}{' '}
+              <span className="font-bold text-[#3F7A61]">
+                {completedToday.length} {tr('bài', 'done')}
+              </span>{' '}
+              · {tr(`Gợi ý theo Tam cá nguyệt ${currentTrimester}`, `Suggested for Trimester ${currentTrimester}`)}
             </p>
           </div>
         </div>
@@ -623,11 +656,11 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {(
           [
-            { id: currentTrimester, label: `Quý ${currentTrimester} (Hiện tại)` },
-            { id: 'all' as const, label: 'Tất cả giai đoạn' },
-            ...(currentTrimester !== 1 ? [{ id: 1 as const, label: 'Quý 1' }] : []),
-            ...(currentTrimester !== 2 ? [{ id: 2 as const, label: 'Quý 2' }] : []),
-            ...(currentTrimester !== 3 ? [{ id: 3 as const, label: 'Quý 3' }] : []),
+            { id: currentTrimester, label: `${tr('Quý', 'Tri')} ${currentTrimester} (${tr('Hiện tại', 'Now')})` },
+            { id: 'all' as const, label: tr('Tất cả giai đoạn', 'All trimesters') },
+            ...(currentTrimester !== 1 ? [{ id: 1 as const, label: tr('Quý 1', 'Tri 1') }] : []),
+            ...(currentTrimester !== 2 ? [{ id: 2 as const, label: tr('Quý 2', 'Tri 2') }] : []),
+            ...(currentTrimester !== 3 ? [{ id: 3 as const, label: tr('Quý 3', 'Tri 3') }] : []),
           ]
         ).map((item) => (
           <button
@@ -684,18 +717,18 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
                 >
                   {done ? (
                     <>
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Đã tập
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {tr('Đã tập', 'Done')}
                     </>
                   ) : (
                     <>
-                      <Circle className="w-3.5 h-3.5" /> Đánh dấu
+                      <Circle className="w-3.5 h-3.5" /> {tr('Đánh dấu', 'Mark')}
                     </>
                   )}
                 </button>
               </div>
 
               <div className="text-xs text-[#4F4046] bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3]">
-                <span className="font-bold text-[#D65D76]">Lợi ích: </span>
+                <span className="font-bold text-[#D65D76]">{tr('Lợi ích: ', 'Benefits: ')}</span>
                 {ex.benefitsForMomAndBaby}
               </div>
 
@@ -715,7 +748,7 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
                 onClick={() => setSelectedExerciseId(ex.id)}
                 className="w-full py-2.5 px-3 rounded-2xl bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#D65D76] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition"
               >
-                Xem hướng dẫn chi tiết &amp; Tập theo bước
+                {tr('Xem hướng dẫn chi tiết & Tập theo bước', 'View Details & Guided Timer')}
                 <ChevronRight className="w-4 h-4" />
               </button>
             </article>
@@ -739,6 +772,7 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
   onAddRecord,
   onDeleteRecord,
 }) => {
+  const { tr } = useAppLanguage();
   const [showForm, setShowForm] = useState(false);
   const [date, setDate] = useState(() => formatLocalDate(new Date()));
   const [week, setWeek] = useState(String(currentWeek));
@@ -809,13 +843,15 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
     <div className="space-y-3.5">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-base font-bold text-[#3D3136]">Tăng trưởng bụng bầu</h3>
+          <h3 className="text-base font-bold text-[#3D3136]">
+            {tr('Tăng trưởng bụng bầu', 'Belly Growth Tracker')}
+          </h3>
           <p className="text-[11px] text-[#7A686E]">
             {latest
-              ? `Gần nhất: ${latest.bellyCircumferenceCm} cm (Tuần ${latest.week})${
+              ? `${tr('Gần nhất:', 'Latest:')} ${latest.bellyCircumferenceCm} cm (${tr('Tuần', 'Week')} ${latest.week})${
                   totalDelta !== null ? ` · +${totalDelta} cm` : ''
                 }`
-              : 'Theo dõi vòng bụng & bề cao tử cung qua từng tuần'}
+              : tr('Theo dõi vòng bụng & bề cao tử cung qua từng tuần', 'Track belly size & fundal height week by week')}
           </p>
         </div>
         <button
@@ -824,7 +860,7 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
           className="inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          {showForm ? 'Đóng' : 'Đo bụng'}
+          {showForm ? tr('Đóng', 'Close') : tr('Đo bụng', 'Add Entry')}
         </button>
       </div>
 
@@ -835,7 +871,9 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
         >
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">Ngày đo</label>
+              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                {tr('Ngày đo', 'Date')}
+              </label>
               <input
                 type="date"
                 value={date}
@@ -844,7 +882,9 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">Tuần thai</label>
+              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                {tr('Tuần thai', 'Week')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -859,13 +899,13 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Vòng bụng (cm) *
+                {tr('Vòng bụng (cm) *', 'Belly size (cm) *')}
               </label>
               <input
                 type="number"
                 step="0.5"
                 required
-                placeholder="VD: 94.5"
+                placeholder={tr('VD: 94.5', 'e.g. 94.5')}
                 value={circumference}
                 onChange={(e) => setCircumference(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -873,12 +913,12 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Bề cao tử cung (cm)
+                {tr('Bề cao tử cung (cm)', 'Fundal height (cm)')}
               </label>
               <input
                 type="number"
                 step="0.5"
-                placeholder="VD: 24"
+                placeholder={tr('VD: 24', 'e.g. 24')}
                 value={fundalHeight}
                 onChange={(e) => setFundalHeight(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -901,10 +941,12 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
               className="px-3 py-2 rounded-xl bg-[#FDF0F3] text-[#D65D76] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ImagePlus className="w-4 h-4" />
-              {photoDataUrl ? 'Đổi ảnh bụng bầu' : 'Thêm ảnh kỷ niệm'}
+              {photoDataUrl ? tr('Đổi ảnh bụng bầu', 'Change Photo') : tr('Thêm ảnh kỷ niệm', 'Add Bump Photo')}
             </button>
             {photoDataUrl && (
-              <span className="text-[11px] text-[#3F7A61] font-semibold">✓ Đã chọn ảnh</span>
+              <span className="text-[11px] text-[#3F7A61] font-semibold">
+                {tr('✓ Đã chọn ảnh', '✓ Photo selected')}
+              </span>
             )}
           </div>
 
@@ -912,7 +954,7 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ghi chú (VD: Bụng tròn hơn, bé đạp rõ...)"
+            placeholder={tr('Ghi chú (VD: Bụng tròn hơn, bé đạp rõ...)', 'Notes (e.g. Baby bump growing...)')}
             className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
           />
 
@@ -924,7 +966,7 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
             type="submit"
             className="w-full py-2.5 rounded-2xl bg-[#E87A90] text-white text-xs font-bold cursor-pointer"
           >
-            Lưu số đo bụng bầu
+            {tr('Lưu số đo bụng bầu', 'Save Measurement')}
           </button>
         </form>
       )}
@@ -933,11 +975,11 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
       <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-            <TrendingUp className="w-4 h-4 text-[#E87A90]" /> Biểu đồ vòng bụng (cm)
+            <TrendingUp className="w-4 h-4 text-[#E87A90]" /> {tr('Biểu đồ vòng bụng (cm)', 'Belly Growth Chart (cm)')}
           </h4>
           {currentWeek >= 20 && currentWeek <= 36 && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7F3] text-[#3F7A61]">
-              Bề cao TC chuẩn tuần {currentWeek}: ~{currentWeek - 2}–{currentWeek + 2} cm
+              {tr(`Bề cao TC chuẩn tuần ${currentWeek}:`, `Fundal Week ${currentWeek}:`)} ~{currentWeek - 2}–{currentWeek + 2} cm
             </span>
           )}
         </div>
@@ -946,10 +988,15 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
 
       {/* History */}
       <section className="space-y-2">
-        <h4 className="text-sm font-bold text-[#3D3136]">Nhật ký vòng bụng ({sortedDesc.length})</h4>
+        <h4 className="text-sm font-bold text-[#3D3136]">
+          {tr(`Nhật ký vòng bụng (${sortedDesc.length})`, `Belly Log (${sortedDesc.length})`)}
+        </h4>
         {sortedDesc.length === 0 ? (
           <div className="bg-white rounded-3xl p-5 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-            Chưa có số đo nào. Nhấn <span className="font-bold text-[#D65D76]">"Đo bụng"</span> để lưu hành trình bụng bầu lớn lên mỗi tuần nhé.
+            {tr(
+              'Chưa có số đo nào. Nhấn "Đo bụng" để lưu hành trình bụng bầu lớn lên mỗi tuần nhé.',
+              'No measurements yet. Tap "Add Entry" to track weekly growth.'
+            )}
           </div>
         ) : (
           sortedDesc.map((rec) => (
@@ -960,21 +1007,21 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-[#3D3136]">
-                    Tuần {rec.week} · {formatDisplayDateVi(rec.date)}
+                    {tr('Tuần', 'Week')} {rec.week} · {formatDisplayDateVi(rec.date)}
                   </span>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#C84E68]">
-                    Vòng bụng {rec.bellyCircumferenceCm} cm
+                    {tr('Vòng bụng', 'Belly')} {rec.bellyCircumferenceCm} cm
                   </span>
                   {rec.fundalHeightCm !== undefined && (
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7F3] text-[#3F7A61]">
-                      Bề cao TC {rec.fundalHeightCm} cm
+                      {tr('Bề cao TC', 'Fundal')} {rec.fundalHeightCm} cm
                     </span>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => onDeleteRecord(rec.id)}
-                  aria-label="Xóa số đo bụng"
+                  aria-label={tr('Xóa số đo bụng', 'Delete record')}
                   className="p-1.5 rounded-xl text-[#B09BA3] hover:text-[#D9534F] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -997,10 +1044,14 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
 };
 
 const BellyChart: React.FC<{ points: BellyGrowthRecord[] }> = ({ points }) => {
+  const { tr } = useAppLanguage();
   if (points.length < 2) {
     return (
       <div className="h-28 rounded-2xl bg-[#FFF9F6] border border-dashed border-[#EED9D3] flex items-center justify-center text-xs text-[#8A777D] text-center px-4">
-        Cần ít nhất 2 lần đo vòng bụng để hiển thị biểu đồ tăng trưởng.
+        {tr(
+          'Cần ít nhất 2 lần đo vòng bụng để hiển thị biểu đồ tăng trưởng.',
+          'Add at least 2 measurements to display the growth chart.'
+        )}
       </div>
     );
   }

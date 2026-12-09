@@ -24,6 +24,7 @@ import type {
   ChecklistItem,
   ContractionRecord,
   FamilyMember,
+  FamilyPhoto,
   FamilySharedSnapshot,
   FamilyShareSettings,
   HealthLog,
@@ -40,9 +41,11 @@ import { THEME_OPTIONS, UI_COPY } from './utils/appPreferences';
 import { LanguageProvider } from './utils/i18n';
 import { buildFamilySnapshot, parseShareHash } from './utils/familyShare';
 import {
+  deleteRoomPhoto,
   parseRoomHash,
   removeRoomMember,
   syncMomSnapshotOnly,
+  uploadRoomPhoto,
   upsertRoomMember,
 } from './utils/firebaseSync';
 import { formatLocalDate } from './utils/pregnancyCalc';
@@ -458,6 +461,45 @@ export function App() {
     }));
   };
 
+  const handleAddFamilyPhoto = (photo: FamilyPhoto) => {
+    setState((prev) => ({
+      ...prev,
+      familyPhotos: [photo, ...(prev.familyPhotos ?? [])],
+    }));
+    if (state.familyRoomCode) {
+      uploadRoomPhoto(state.familyRoomCode, photo).catch(() => {});
+    }
+  };
+
+  const handleDeleteFamilyPhoto = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      familyPhotos: (prev.familyPhotos ?? []).filter((p) => p.id !== id),
+    }));
+    if (state.familyRoomCode) {
+      deleteRoomPhoto(state.familyRoomCode, id).catch(() => {});
+    }
+  };
+
+  const handleSyncPhotosFromRoom = (roomPhotos: FamilyPhoto[]) => {
+    setState((prev) => {
+      const existing = prev.familyPhotos ?? [];
+      const mergedMap = new Map<string, FamilyPhoto>();
+      for (const p of existing) mergedMap.set(p.id, p);
+      for (const p of roomPhotos) mergedMap.set(p.id, p);
+      const merged = Array.from(mergedMap.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      if (
+        merged.length === existing.length &&
+        merged.every((item, idx) => item.id === existing[idx]?.id)
+      ) {
+        return prev;
+      }
+      return { ...prev, familyPhotos: merged };
+    });
+  };
+
   const handleAddUltrasoundPhoto = (photo: UltrasoundPhoto) => {
     setState((prev) => ({
       ...prev,
@@ -622,6 +664,9 @@ export function App() {
               onActivatePremium={handleActivatePremium}
               onAddMember={handleAddFamilyMember}
               onDeleteMember={handleDeleteFamilyMember}
+              onAddFamilyPhoto={handleAddFamilyPhoto}
+              onDeleteFamilyPhoto={handleDeleteFamilyPhoto}
+              onSyncPhotosFromRoom={handleSyncPhotosFromRoom}
               onUpdateShareSettings={handleUpdateShareSettings}
               onSetFamilyRoomCode={handleSetFamilyRoomCode}
               onSyncMembersFromRoom={handleSyncMembersFromRoom}

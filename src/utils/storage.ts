@@ -114,6 +114,7 @@ export function createInitialState(profile: PregnancyProfile | null = null): Pre
     bellyRecords: [],
     exerciseLogs: {},
     familyMembers: [],
+    familyPhotos: [],
       familyShareSettings: {
         shareBabyGrowth: true,
         shareHealthMetrics: true,
@@ -161,6 +162,7 @@ export function loadAppState(): PregnancyAppState {
           ? parsed.exerciseLogs
           : {},
       familyMembers: Array.isArray(parsed.familyMembers) ? parsed.familyMembers : [],
+      familyPhotos: Array.isArray(parsed.familyPhotos) ? parsed.familyPhotos : [],
       familyShareSettings:
         parsed.familyShareSettings && typeof parsed.familyShareSettings === 'object'
           ? { ...base.familyShareSettings, ...parsed.familyShareSettings }

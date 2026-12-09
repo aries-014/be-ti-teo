@@ -168,18 +168,18 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {(
               [
-                { id: 'all', label: `Tất cả (${milestones.length})` },
+                { id: 'all', label: `${tr('Tất cả', 'All')} (${milestones.length})` },
                 {
                   id: 'pre_pregnancy',
-                  label: `Trước mang thai (${milestones.filter((m) => m.phase === 'pre_pregnancy').length})`,
+                  label: `${tr('Trước mang thai', 'Pre-pregnancy')} (${milestones.filter((m) => m.phase === 'pre_pregnancy').length})`,
                 },
                 {
                   id: 'pregnancy',
-                  label: `Trong thai kỳ (${milestones.filter((m) => (m.phase ?? 'pregnancy') === 'pregnancy').length})`,
+                  label: `${tr('Trong thai kỳ', 'Pregnancy')} (${milestones.filter((m) => (m.phase ?? 'pregnancy') === 'pregnancy').length})`,
                 },
                 {
                   id: 'postpartum',
-                  label: `Sau sinh (${milestones.filter((m) => m.phase === 'postpartum').length})`,
+                  label: `${tr('Sau sinh', 'Postpartum')} (${milestones.filter((m) => m.phase === 'postpartum').length})`,
                 },
               ] as const
             ).map((p) => (
@@ -203,13 +203,15 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               onSubmit={handleCreateMilestone}
               className="bg-white rounded-3xl p-4 border border-[#F3D7DE] space-y-3"
             >
-              <h4 className="text-xs font-bold text-[#3D3136]">Thêm lịch khám / xét nghiệm mới</h4>
+              <h4 className="text-xs font-bold text-[#3D3136]">
+                {tr('Thêm lịch khám / xét nghiệm mới', 'Add New Checkup / Test')}
+              </h4>
               <div className="grid grid-cols-3 gap-1 bg-[#FAF0EC] p-1 rounded-xl">
                 {(
                   [
-                    { id: 'pre_pregnancy', label: 'Trước thai' },
-                    { id: 'pregnancy', label: 'Thai kỳ' },
-                    { id: 'postpartum', label: 'Sau sinh' },
+                    { id: 'pre_pregnancy', label: tr('Trước thai', 'Pre-preg') },
+                    { id: 'pregnancy', label: tr('Thai kỳ', 'Pregnancy') },
+                    { id: 'postpartum', label: tr('Sau sinh', 'Postpartum') },
                   ] as const
                 ).map((ph) => (
                   <button
@@ -227,7 +229,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <input
                 type="text"
                 required
-                placeholder="VD: Xét nghiệm Rubella / Khám hậu sản..."
+                placeholder={tr('VD: Xét nghiệm Rubella / Khám hậu sản...', 'e.g. Glucose test / Postpartum visit...')}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -236,7 +238,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 {newPhase === 'pregnancy' && (
                   <div>
                     <label className="block text-[10px] font-semibold text-[#6E5C63] mb-1">
-                      Tuần thai
+                      {tr('Tuần thai', 'Week')}
                     </label>
                     <input
                       type="number"
@@ -250,7 +252,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 )}
                 <div className={newPhase === 'pregnancy' ? '' : 'col-span-2'}>
                   <label className="block text-[10px] font-semibold text-[#6E5C63] mb-1">
-                    Loại
+                    {tr('Loại', 'Type')}
                   </label>
                   <select
                     value={newCategory}
@@ -259,14 +261,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     }
                     className="w-full px-2 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
                   >
-                    <option value="checkup">Khám bệnh</option>
-                    <option value="test">Xét nghiệm</option>
-                    <option value="vaccine">Tiêm phòng</option>
+                    <option value="checkup">{tr('Khám bệnh', 'Checkup')}</option>
+                    <option value="test">{tr('Xét nghiệm', 'Lab Test')}</option>
+                    <option value="vaccine">{tr('Tiêm phòng', 'Vaccine')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[10px] font-semibold text-[#6E5C63] mb-1">
-                    Ngày hẹn
+                    {tr('Ngày hẹn', 'Date')}
                   </label>
                   <input
                     type="date"
@@ -278,7 +280,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               </div>
               <input
                 type="text"
-                placeholder="Ghi chú thêm (không bắt buộc)"
+                placeholder={tr('Ghi chú thêm (không bắt buộc)', 'Additional notes (optional)')}
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -287,7 +289,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 type="submit"
                 className="w-full py-2.5 rounded-2xl bg-[#E87A90] text-white text-xs font-bold cursor-pointer"
               >
-                Lưu lịch hẹn
+                {tr('Lưu lịch hẹn', 'Save Appointment')}
               </button>
             </form>
           )}
@@ -315,10 +317,10 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
               const phaseBadgeLabel =
                 phase === 'pre_pregnancy'
-                  ? 'Trước mang thai'
+                  ? tr('Trước mang thai', 'Pre-pregnancy')
                   : phase === 'postpartum'
-                    ? 'Sau sinh'
-                    : `Tuần ${m.weekFrom}${m.weekTo !== m.weekFrom ? `–${m.weekTo}` : ''}`;
+                    ? tr('Sau sinh', 'Postpartum')
+                    : `${tr('Tuần', 'Week')} ${m.weekFrom}${m.weekTo !== m.weekFrom ? `–${m.weekTo}` : ''}`;
 
               return (
                 <div
@@ -358,7 +360,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                           </span>
                           {isCurrent && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E87A90] text-white">
-                              Đang đến mốc
+                              {tr('Đang đến mốc', 'Current window')}
                             </span>
                           )}
                         </div>
@@ -372,8 +374,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                         <p className="text-xs text-[#6E5C63] mt-0.5">{m.description}</p>
                         <p className="text-[11px] text-[#9A848B] mt-1">
                           {m.timingLabel
-                            ? `Thời điểm: ${m.timingLabel}`
-                            : `Dự kiến: ${estStart}${m.weekTo !== m.weekFrom ? ` – ${estEnd}` : ''}`}
+                            ? `${tr('Thời điểm:', 'Timing:')} ${m.timingLabel}`
+                            : `${tr('Dự kiến:', 'Est.:')} ${estStart}${m.weekTo !== m.weekFrom ? ` – ${estEnd}` : ''}`}
                         </p>
                       </div>
                     </button>
@@ -382,7 +384,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteMilestone(m.id)}
-                        aria-label="Xóa lịch"
+                        aria-label={tr('Xóa lịch', 'Delete milestone')}
                         className="p-1.5 text-[#B09BA3] hover:text-[#D9534F] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -398,7 +400,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                       onChange={(e) =>
                         onUpdateMilestoneDetails(m.id, e.target.value || undefined, m.notes)
                       }
-                      aria-label="Ngày hẹn thực tế"
+                      aria-label={tr('Ngày hẹn thực tế', 'Actual appointment date')}
                       className="px-2.5 py-1.5 rounded-xl border border-[#EFE0DC] bg-white text-[11px] text-[#5D4B52]"
                     />
                     <input
@@ -407,7 +409,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                       onChange={(e) =>
                         onUpdateMilestoneDetails(m.id, m.scheduledDate, e.target.value)
                       }
-                      placeholder="Ghi chú kết quả..."
+                      placeholder={tr('Ghi chú kết quả...', 'Result notes...')}
                       className="px-2.5 py-1.5 rounded-xl border border-[#EFE0DC] bg-white text-[11px] text-[#5D4B52]"
                     />
                   </div>
@@ -419,14 +421,17 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[#7A686E]">
-              Đánh dấu các viên uống mẹ đã dùng trong ngày hôm nay ({formatDisplayDateVi(todayStr)}).
+              {tr(
+                `Đánh dấu các viên uống mẹ đã dùng trong ngày hôm nay (${formatDisplayDateVi(todayStr)}).`,
+                `Check off supplements taken today (${formatDisplayDateVi(todayStr)}).`
+              )}
             </p>
             <button
               type="button"
               onClick={() => setShowAddSup((v) => !v)}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7BAE9B] text-white text-xs font-bold shrink-0 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm thuốc
+              <Plus className="w-3.5 h-3.5" /> {tr('Thêm thuốc', 'Add')}
             </button>
           </div>
 
@@ -438,7 +443,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <input
                 type="text"
                 required
-                placeholder="Tên thuốc / Vitamin (VD: Magie B6)"
+                placeholder={tr('Tên thuốc / Vitamin (VD: Magie B6)', 'Supplement name (e.g. Magnesium B6)')}
                 value={supName}
                 onChange={(e) => setSupName(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -446,7 +451,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
-                  placeholder="Liều dùng (VD: 1 viên sau ăn)"
+                  placeholder={tr('Liều dùng (VD: 1 viên sau ăn)', 'Dosage (e.g. 1 tablet after meal)')}
                   value={supDosage}
                   onChange={(e) => setSupDosage(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -456,23 +461,31 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   onChange={(e) => setSupTime(e.target.value as SupplementItem['timeOfDay'])}
                   className="px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
                 >
-                  <option value="Sáng">Buổi Sáng</option>
-                  <option value="Trưa">Buổi Trưa</option>
-                  <option value="Tối">Buổi Tối</option>
-                  <option value="Bất kỳ">Bất kỳ</option>
+                  <option value="Sáng">{tr('Buổi Sáng', 'Morning')}</option>
+                  <option value="Trưa">{tr('Buổi Trưa', 'Afternoon')}</option>
+                  <option value="Tối">{tr('Buổi Tối', 'Evening')}</option>
+                  <option value="Bất kỳ">{tr('Bất kỳ', 'Anytime')}</option>
                 </select>
               </div>
               <button
                 type="submit"
                 className="w-full py-2.5 rounded-2xl bg-[#7BAE9B] text-white text-xs font-bold cursor-pointer"
               >
-                Thêm vào danh sách
+                {tr('Thêm vào danh sách', 'Add to List')}
               </button>
             </form>
           )}
 
           {supplements.map((sup) => {
             const done = checkedToday.includes(sup.id);
+            const timeEn =
+              sup.timeOfDay === 'Sáng'
+                ? 'Morning'
+                : sup.timeOfDay === 'Trưa'
+                  ? 'Afternoon'
+                  : sup.timeOfDay === 'Tối'
+                    ? 'Evening'
+                    : 'Anytime';
             return (
               <div
                 key={sup.id}
@@ -501,14 +514,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                       {sup.name}
                     </p>
                     <p className="text-xs text-[#7A686E]">
-                      {sup.dosage} · <span className="font-semibold">{sup.timeOfDay}</span>
+                      {sup.dosage} · <span className="font-semibold">{tr(sup.timeOfDay, timeEn)}</span>
                     </p>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onDeleteSupplement(sup.id)}
-                  aria-label="Xóa thuốc"
+                  aria-label={tr('Xóa thuốc', 'Remove supplement')}
                   className="p-1.5 text-[#B09BA3] hover:text-[#D9534F] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

@@ -35,12 +35,12 @@ interface HealthTabProps {
   onDeleteLog: (id: string) => void;
 }
 
-const MOOD_LIST: { value: MoodType; label: string; emoji: string }[] = [
-  { value: 'happy', label: 'Vui vẻ', emoji: '😊' },
-  { value: 'calm', label: 'Thư thái', emoji: '😌' },
-  { value: 'tired', label: 'Mệt mỏi', emoji: '😴' },
-  { value: 'emotional', label: 'Nhạy cảm', emoji: '🥺' },
-  { value: 'anxious', label: 'Lo lắng', emoji: '😟' },
+const MOOD_LIST: { value: MoodType; label: string; labelEn: string; emoji: string }[] = [
+  { value: 'happy', label: 'Vui vẻ', labelEn: 'Happy', emoji: '😊' },
+  { value: 'calm', label: 'Thư thái', labelEn: 'Calm', emoji: '😌' },
+  { value: 'tired', label: 'Mệt mỏi', labelEn: 'Tired', emoji: '😴' },
+  { value: 'emotional', label: 'Nhạy cảm', labelEn: 'Sensitive', emoji: '🥺' },
+  { value: 'anxious', label: 'Lo lắng', labelEn: 'Anxious', emoji: '😟' },
 ];
 
 export const HealthTab: React.FC<HealthTabProps> = ({
@@ -49,7 +49,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
   onAddLog,
   onDeleteLog,
 }) => {
-  const { tr } = useAppLanguage();
+  const { lang, tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'logs' | 'guidelines'>('logs');
   const [showForm, setShowForm] = useState(false);
   const [date, setDate] = useState(formatLocalDate(new Date()));
@@ -191,14 +191,16 @@ export const HealthTab: React.FC<HealthTabProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#4C826D] shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[#356351] truncate">
-                  Lưu ý tuần {gestInfo.rawWeek} (WHO & Bộ Y tế VN)
+                  {tr(`Lưu ý tuần ${gestInfo.rawWeek} (WHO & Bộ Y tế VN)`, `Week ${gestInfo.rawWeek} Notes (WHO & MoH)`)}
                 </p>
                 <p className="text-[11px] text-[#567A6C] truncate">
-                  Năng lượng: {currentStage.energyExtra} · Canxi: {currentStage.calciumDaily}
+                  {tr('Năng lượng:', 'Energy:')} {currentStage.energyExtra} · {tr('Canxi:', 'Calcium:')} {currentStage.calciumDaily}
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-[#4C826D] shrink-0">Xem →</span>
+            <span className="text-[11px] font-bold text-[#4C826D] shrink-0">
+              {tr('Xem →', 'View →')}
+            </span>
           </button>
 
           {/* Header + Add CTA */}
@@ -228,11 +230,15 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           onSubmit={handleSubmit}
           className="bg-white rounded-3xl p-4 border border-[#F3D7DE] shadow-sm space-y-3.5"
         >
-          <h3 className="text-sm font-bold text-[#3D3136]">Thêm bản ghi hôm nay</h3>
+          <h3 className="text-sm font-bold text-[#3D3136]">
+            {tr('Thêm bản ghi hôm nay', "Add Today's Health Log")}
+          </h3>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">Ngày</label>
+              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                {tr('Ngày', 'Date')}
+              </label>
               <input
                 type="date"
                 value={date}
@@ -241,7 +247,9 @@ export const HealthTab: React.FC<HealthTabProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">Giờ</label>
+              <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                {tr('Giờ', 'Time')}
+              </label>
               <input
                 type="time"
                 value={time}
@@ -254,12 +262,12 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Cân nặng (kg)
+                {tr('Cân nặng (kg)', 'Weight (kg)')}
               </label>
               <input
                 type="number"
                 step="0.1"
-                placeholder="VD: 58.2"
+                placeholder={tr('VD: 58.2', 'e.g. 58.2')}
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -267,7 +275,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Huyết áp trên
+                {tr('Huyết áp trên', 'Systolic BP')}
               </label>
               <input
                 type="number"
@@ -279,7 +287,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Huyết áp dưới
+                {tr('Huyết áp dưới', 'Diastolic BP')}
               </label>
               <input
                 type="number"
@@ -294,12 +302,12 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           <div className="grid grid-cols-2 gap-2.5 items-end">
             <div>
               <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                Đường huyết (mmol/L)
+                {tr('Đường huyết (mmol/L)', 'Blood Sugar (mmol/L)')}
               </label>
               <input
                 type="number"
                 step="0.1"
-                placeholder="VD: 4.8"
+                placeholder={tr('VD: 4.8', 'e.g. 4.8')}
                 value={bloodSugar}
                 onChange={(e) => setBloodSugar(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
@@ -313,7 +321,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                   sugarTiming === 'fasting' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#7A686E]'
                 }`}
               >
-                Lúc đói
+                {tr('Lúc đói', 'Fasting')}
               </button>
               <button
                 type="button"
@@ -322,7 +330,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                   sugarTiming === 'postmeal' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#7A686E]'
                 }`}
               >
-                Sau ăn 1h
+                {tr('Sau ăn 1h', '1h Post-meal')}
               </button>
             </div>
           </div>
@@ -330,7 +338,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           {/* Mood */}
           <div>
             <label className="flex items-center gap-1 text-[11px] font-semibold text-[#6E5C63] mb-1.5">
-              <Smile className="w-3.5 h-3.5 text-[#E87A90]" /> Tâm trạng của mẹ
+              <Smile className="w-3.5 h-3.5 text-[#E87A90]" /> {tr('Tâm trạng của mẹ', "Mom's Mood")}
             </label>
             <div className="flex gap-1.5 flex-wrap">
               {MOOD_LIST.map((m) => (
@@ -344,7 +352,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                       : 'bg-[#FFFBF9] border-[#EFE0DC] text-[#6E5C63]'
                   }`}
                 >
-                  {m.emoji} {m.label}
+                  {m.emoji} {lang === 'en' ? m.labelEn : m.label}
                 </button>
               ))}
             </div>
@@ -353,7 +361,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           {/* Symptoms */}
           <div>
             <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1.5">
-              Triệu chứng (nếu có)
+              {tr('Triệu chứng (nếu có)', 'Symptoms (if any)')}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {SYMPTOM_OPTIONS.map((sym) => {
@@ -377,12 +385,14 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">Ghi chú</label>
+            <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+              {tr('Ghi chú', 'Notes')}
+            </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Cảm nhận của mẹ hoặc lời dặn của bác sĩ..."
+              placeholder={tr('Cảm nhận của mẹ hoặc lời dặn của bác sĩ...', "How you feel or doctor's advice...")}
               className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
             />
           </div>
@@ -395,7 +405,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
             type="submit"
             className="w-full py-2.5 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white font-bold text-xs shadow-sm cursor-pointer"
           >
-            Lưu bản ghi sức khỏe
+            {tr('Lưu bản ghi sức khỏe', 'Save Health Log')}
           </button>
         </form>
       )}
@@ -405,16 +415,16 @@ export const HealthTab: React.FC<HealthTabProps> = ({
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
-              <TrendingUp className="w-4 h-4 text-[#E87A90]" /> Biểu đồ cân nặng
+              <TrendingUp className="w-4 h-4 text-[#E87A90]" /> {tr('Biểu đồ cân nặng', 'Weight Chart')}
             </h3>
             <p className="text-[11px] text-[#7A686E]">
               {totalGain !== null
-                ? `Hiện tại ${latestWeight} kg (${totalGain >= 0 ? '+' : ''}${totalGain} kg)`
-                : `Gốc trước bầu: ${profile.prePregnancyWeightKg} kg`}
+                ? `${tr('Hiện tại', 'Current')} ${latestWeight} kg (${totalGain >= 0 ? '+' : ''}${totalGain} kg)`
+                : `${tr('Gốc trước bầu:', 'Baseline:')} ${profile.prePregnancyWeightKg} kg`}
             </p>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EFF7F3] text-[#4C826D]">
-            Tuần {gestInfo.rawWeek}: +{weightRec.expectedMinAtWeek}–{weightRec.expectedMaxAtWeek} kg
+            {tr('Tuần', 'Week')} {gestInfo.rawWeek}: +{weightRec.expectedMinAtWeek}–{weightRec.expectedMaxAtWeek} kg
           </span>
         </div>
 
@@ -427,12 +437,16 @@ export const HealthTab: React.FC<HealthTabProps> = ({
       {/* Logs Timeline */}
       <section className="space-y-2.5">
         <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
-          <Activity className="w-4 h-4 text-[#7BAE9B]" /> Lịch sử ghi nhận ({sortedLogsDesc.length})
+          <Activity className="w-4 h-4 text-[#7BAE9B]" />{' '}
+          {tr(`Lịch sử ghi nhận (${sortedLogsDesc.length})`, `History (${sortedLogsDesc.length})`)}
         </h3>
 
         {sortedLogsDesc.length === 0 ? (
           <div className="bg-white rounded-3xl p-6 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-            Chưa có bản ghi nào. Nhấn <span className="font-bold text-[#D65D76]">"Ghi chỉ số"</span> để bắt đầu theo dõi cân nặng, huyết áp và cảm nhận hằng ngày nhé.
+            {tr(
+              'Chưa có bản ghi nào. Nhấn "Ghi chỉ số" để bắt đầu theo dõi cân nặng, huyết áp và cảm nhận hằng ngày nhé.',
+              'No logs yet. Tap "Log Vitals" to start tracking weight, blood pressure, and daily mood.'
+            )}
           </div>
         ) : (
           sortedLogsDesc.map((log) => {
@@ -451,14 +465,14 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                     </span>
                     {moodMeta && (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#FAF2EE] text-[#5D4B52]">
-                        {moodMeta.emoji} {moodMeta.label}
+                        {moodMeta.emoji} {lang === 'en' ? moodMeta.labelEn : moodMeta.label}
                       </span>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => onDeleteLog(log.id)}
-                    aria-label="Xóa bản ghi"
+                    aria-label={tr('Xóa bản ghi', 'Delete log')}
                     className="p-1.5 rounded-xl text-[#B09BA3] hover:text-[#D9534F] hover:bg-[#FDECEC] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -474,13 +488,16 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                   )}
                   {log.systolicBp !== undefined && log.diastolicBp !== undefined && (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl bg-[#EFF7F3] text-[#3F735F]">
-                      HA: {log.systolicBp}/{log.diastolicBp} mmHg
+                      {tr('HA', 'BP')}: {log.systolicBp}/{log.diastolicBp} mmHg
                     </span>
                   )}
                   {log.bloodSugarMmol !== undefined && (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl bg-[#EEF5FA] text-[#3A7499]">
-                      Đường huyết: {log.bloodSugarMmol} mmol/L (
-                      {log.bloodSugarTiming === 'postmeal' ? 'sau ăn' : 'lúc đói'})
+                      {tr('Đường huyết', 'Glucose')}: {log.bloodSugarMmol} mmol/L (
+                      {log.bloodSugarTiming === 'postmeal'
+                        ? tr('sau ăn', 'post-meal')
+                        : tr('lúc đói', 'fasting')}
+                      )
                     </span>
                   )}
                 </div>
@@ -544,6 +561,7 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
   selectedStageId,
   onSelectStage,
 }) => {
+  const { tr } = useAppLanguage();
   const activeStage =
     PREGNANCY_STAGE_GUIDELINES.find((s) => s.id === selectedStageId) ??
     PREGNANCY_STAGE_GUIDELINES[0];
@@ -555,14 +573,22 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
             <HeartHandshake className="w-4 h-4 text-[#D65D76]" />
-            Khuyến nghị theo giai đoạn tuần thai
+            {tr('Khuyến nghị theo giai đoạn tuần thai', 'Stage-by-Stage Guidelines')}
           </h2>
           <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white text-[#4C826D]">
-            WHO & Bộ Y tế VN
+            {tr('WHO & Bộ Y tế VN', 'WHO & Vietnam MoH')}
           </span>
         </div>
         <p className="text-xs text-[#6E5C63] mt-1">
-          Mẹ đang ở <span className="font-bold text-[#D65D76]">Tuần {currentWeek}</span>. Chọn từng mốc bên dưới để xem chỉ số, vi chất và dấu hiệu cần lưu ý.
+          {tr('Mẹ đang ở', 'Currently at')}{' '}
+          <span className="font-bold text-[#D65D76]">
+            {tr(`Tuần ${currentWeek}`, `Week ${currentWeek}`)}
+          </span>
+          .{' '}
+          {tr(
+            'Chọn từng mốc bên dưới để xem chỉ số, vi chất và dấu hiệu cần lưu ý.',
+            'Select any stage below to view targets, nutrients, and precautions.'
+          )}
         </p>
       </div>
 
@@ -584,7 +610,8 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
                     : 'bg-white border-[#EFE0DC] text-[#6E5C63]'
               }`}
             >
-              Tuần {stage.weekFrom}–{stage.weekTo} {current ? '• Hiện tại' : ''}
+              {tr('Tuần', 'Wk')} {stage.weekFrom}–{stage.weekTo}{' '}
+              {current ? tr('• Hiện tại', '• Current') : ''}
             </button>
           );
         })}
@@ -595,13 +622,14 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         <div className="flex items-start justify-between gap-2">
           <div>
             <span className="text-[11px] font-bold text-[#D65D76]">
-              Tam cá nguyệt {activeStage.trimester} · Tuần {activeStage.weekFrom}–{activeStage.weekTo}
+              {tr(`Tam cá nguyệt ${activeStage.trimester}`, `Trimester ${activeStage.trimester}`)} ·{' '}
+              {tr(`Tuần ${activeStage.weekFrom}–${activeStage.weekTo}`, `Weeks ${activeStage.weekFrom}–${activeStage.weekTo}`)}
             </span>
             <h3 className="text-base font-bold text-[#3D3136] mt-0.5">{activeStage.title}</h3>
           </div>
           {isCurrent && (
             <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#EFF7F3] text-[#3F7A61] shrink-0">
-              Giai đoạn hiện tại
+              {tr('Giai đoạn hiện tại', 'Current Stage')}
             </span>
           )}
         </div>
@@ -609,22 +637,30 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         {/* Nutrition & Micronutrient specs (WHO & Viện Dinh dưỡng) */}
         <div className="grid grid-cols-1 gap-2 bg-[#FFF9F6] rounded-2xl p-3 border border-[#F5E7E3] text-xs">
           <div>
-            <span className="font-bold text-[#3D3136]">Năng lượng (Viện Dinh dưỡng): </span>
+            <span className="font-bold text-[#3D3136]">
+              {tr('Năng lượng (Viện Dinh dưỡng): ', 'Extra Energy: ')}
+            </span>
             <span className="text-[#5D4B52]">{activeStage.energyExtra}</span>
           </div>
           <div>
-            <span className="font-bold text-[#3D3136]">Sắt & Axit Folic (WHO / Bộ Y tế): </span>
+            <span className="font-bold text-[#3D3136]">
+              {tr('Sắt & Axit Folic (WHO / Bộ Y tế): ', 'Iron & Folic Acid (WHO): ')}
+            </span>
             <span className="text-[#5D4B52]">{activeStage.ironFolic}</span>
           </div>
           <div>
-            <span className="font-bold text-[#3D3136]">Canxi khuyến nghị: </span>
+            <span className="font-bold text-[#3D3136]">
+              {tr('Canxi khuyến nghị: ', 'Recommended Calcium: ')}
+            </span>
             <span className="text-[#5D4B52]">{activeStage.calciumDaily}</span>
           </div>
         </div>
 
         {/* WHO ANC Schedule */}
         <div className="rounded-2xl bg-[#EEF5FA] p-3 text-xs text-[#2E5B78]">
-          <p className="font-bold mb-0.5">Lịch tiếp xúc chuẩn WHO (8 Contacts)</p>
+          <p className="font-bold mb-0.5">
+            {tr('Lịch tiếp xúc chuẩn WHO (8 Contacts)', 'WHO Antenatal Contact Schedule')}
+          </p>
           <p>{activeStage.whoContacts}</p>
         </div>
 
@@ -632,7 +668,7 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         <div className="space-y-1.5">
           <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#7BAE9B]" />
-            Lưu ý chăm sóc & Khám thai (Bộ Y tế VN)
+            {tr('Lưu ý chăm sóc & Khám thai (Bộ Y tế VN)', 'Antenatal Care Focus (MoH)')}
           </h4>
           <ul className="space-y-1.5 text-xs text-[#5D4B52]">
             {activeStage.mohFocus.map((item) => (
@@ -648,7 +684,7 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         <div className="space-y-1.5">
           <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
             <Activity className="w-4 h-4 text-[#E87A90]" />
-            Chỉ số & Xét nghiệm cần theo dõi
+            {tr('Chỉ số & Xét nghiệm cần theo dõi', 'Checks & Lab Tests')}
           </h4>
           <ul className="space-y-1.5 text-xs text-[#5D4B52]">
             {activeStage.healthChecks.map((item) => (
@@ -664,7 +700,7 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         <div className="rounded-2xl bg-[#FDECEC] p-3 space-y-1.5">
           <h4 className="text-xs font-bold text-[#B03A3A] flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4" />
-            Dấu hiệu nguy hiểm giai đoạn này cần đi khám ngay
+            {tr('Dấu hiệu nguy hiểm giai đoạn này cần đi khám ngay', 'Warning Signs — Seek Care Immediately')}
           </h4>
           <ul className="space-y-1 text-xs text-[#7D2E2E]">
             {activeStage.warningSigns.map((sign) => (
@@ -677,7 +713,7 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
         </div>
 
         <p className="text-[11px] text-[#8A777D] italic border-t border-[#F3E4E0] pt-2">
-          Nguồn: {activeStage.sourceNote}. Thông tin mang tính tham khảo giáo dục sức khỏe, mẹ cần tuân theo chỉ định trực tiếp của bác sĩ sản khoa.
+          {tr('Nguồn:', 'Source:')} {activeStage.sourceNote}.
         </p>
       </section>
     </div>
@@ -690,10 +726,14 @@ interface WeightSvgChartProps {
 }
 
 const WeightSvgChart: React.FC<WeightSvgChartProps> = ({ points, baselineWeight }) => {
+  const { tr } = useAppLanguage();
   if (points.length < 2) {
     return (
       <div className="h-32 rounded-2xl bg-[#FFF9F6] border border-dashed border-[#EED9D3] flex items-center justify-center text-xs text-[#8A777D] text-center px-4">
-        Cần ít nhất 2 lần ghi cân nặng để hiển thị đường biểu đồ xu hướng.
+        {tr(
+          'Cần ít nhất 2 lần ghi cân nặng để hiển thị đường biểu đồ xu hướng.',
+          'Log at least 2 weight entries to display the trend chart.'
+        )}
       </div>
     );
   }

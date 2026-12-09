@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import type { PregnancyAppState, PregnancyProfile } from '../types/pregnancy';
+import { useAppLanguage } from '../utils/i18n';
 import {
   computeGestationalInfo,
   formatDisplayDateVi,
@@ -14,11 +15,13 @@ interface PregnancyCalendarCardProps {
 }
 
 const WEEKDAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const WEEKDAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
   state,
   profile,
 }) => {
+  const { lang, tr } = useAppLanguage();
   const today = useMemo(() => new Date(), []);
   const todayStr = formatLocalDate(today);
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -41,29 +44,38 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
       const parts: string[] = [];
       if (l.weightKg !== undefined) parts.push(`${l.weightKg} kg`);
       if (l.systolicBp !== undefined && l.diastolicBp !== undefined) {
-        parts.push(`HA ${l.systolicBp}/${l.diastolicBp}`);
+        parts.push(`${tr('HA', 'BP')} ${l.systolicBp}/${l.diastolicBp}`);
       }
       if (parts.length > 0 || l.notes) {
-        addNote(l.date, `Sức khỏe: ${parts.join(' · ') || l.notes}`);
+        addNote(l.date, `${tr('Sức khỏe', 'Health')}: ${parts.join(' · ') || l.notes}`);
       }
     });
 
     state.ultrasoundPhotos.forEach((p) => {
-      addNote(p.takenDate, `Siêu âm tuần ${p.week}${p.notes ? `: ${p.notes}` : ''}`);
+      addNote(
+        p.takenDate,
+        `${tr(`Siêu âm tuần ${p.week}`, `Week ${p.week} Ultrasound`)}${p.notes ? `: ${p.notes}` : ''}`
+      );
     });
 
     state.bellyRecords.forEach((b) => {
-      addNote(b.date, `Vòng bụng ${b.bellyCircumferenceCm} cm (Tuần ${b.week})`);
+      addNote(
+        b.date,
+        tr(
+          `Vòng bụng ${b.bellyCircumferenceCm} cm (Tuần ${b.week})`,
+          `Belly ${b.bellyCircumferenceCm} cm (Week ${b.week})`
+        )
+      );
     });
 
     state.milestones.forEach((m) => {
       if (m.scheduledDate) {
-        addNote(m.scheduledDate, `Lịch hẹn: ${m.title}`);
+        addNote(m.scheduledDate, `${tr('Lịch hẹn', 'Appointment')}: ${m.title}`);
       }
     });
 
     return map;
-  }, [state.healthLogs, state.ultrasoundPhotos, state.bellyRecords, state.milestones]);
+  }, [state.healthLogs, state.ultrasoundPhotos, state.bellyRecords, state.milestones, tr]);
 
   const calendarCells = useMemo(() => {
     const firstOfMonth = new Date(viewYear, viewMonth, 1);
@@ -107,7 +119,17 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
   };
 
   const selectedDateObj = parseLocalDate(selectedDateStr);
-  const selectedWeekday = selectedDateObj.toLocaleDateString('vi-VN', { weekday: 'long' });
+  const selectedWeekday = selectedDateObj.toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', {
+    weekday: 'long',
+  });
+  const monthLabel =
+    lang === 'en'
+      ? new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
+          month: 'short',
+          year: 'numeric',
+        })
+      : `Tháng ${viewMonth + 1}/${viewYear}`;
+  const weekdays = lang === 'en' ? WEEKDAYS_EN : WEEKDAYS_VI;
   const selectedEvents = activityDates.get(selectedDateStr) ?? [];
   const selectedGestInfo = computeGestationalInfo(
     profile.inputMode,
@@ -122,24 +144,24 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
           <CalendarDays className="w-4 h-4 text-[#E87A90]" />
-          Lịch ngày tháng năm
+          {tr('Lịch ngày tháng năm', 'Pregnancy Calendar')}
         </h3>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={goPrevMonth}
-            aria-label="Tháng trước"
+            aria-label={tr('Tháng trước', 'Previous month')}
             className="w-7 h-7 rounded-xl bg-[#FAF2EE] hover:bg-[#F3E3DD] flex items-center justify-center text-[#5D4B52] cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-xs font-bold text-[#3D3136] min-w-[104px] text-center">
-            Tháng {viewMonth + 1}/{viewYear}
+            {monthLabel}
           </span>
           <button
             type="button"
             onClick={goNextMonth}
-            aria-label="Tháng sau"
+            aria-label={tr('Tháng sau', 'Next month')}
             className="w-7 h-7 rounded-xl bg-[#FAF2EE] hover:bg-[#F3E3DD] flex items-center justify-center text-[#5D4B52] cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
@@ -152,7 +174,7 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
               onClick={goToday}
               className="ml-1 px-2 py-1 rounded-lg bg-[#FDF0F3] text-[#D65D76] text-[10px] font-bold cursor-pointer"
             >
-              Hôm nay
+              {tr('Hôm nay', 'Today')}
             </button>
           )}
         </div>
@@ -160,7 +182,7 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
 
       {/* Weekday headers */}
       <div className="grid grid-cols-7 gap-1 text-center">
-        {WEEKDAYS_VI.map((wd) => (
+        {weekdays.map((wd) => (
           <div key={wd} className="text-[10px] font-bold text-[#9A878E] py-1">
             {wd}
           </div>
@@ -215,14 +237,21 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
           </p>
           <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-[#D65D76] border border-[#F3D8DF]">
             {isBeforeLmp
-              ? 'Trước kỳ kinh cuối'
-              : `Tuần ${selectedGestInfo.rawWeek} · ${selectedGestInfo.dayOfWeek} ngày`}
+              ? tr('Trước kỳ kinh cuối', 'Before LMP')
+              : tr(
+                  `Tuần ${selectedGestInfo.rawWeek} · ${selectedGestInfo.dayOfWeek} ngày`,
+                  `Week ${selectedGestInfo.rawWeek} · Day ${selectedGestInfo.dayOfWeek}`
+                )}
           </span>
         </div>
 
         {isEddDay && (
           <p className="text-xs font-bold text-[#3F7A61] flex items-center gap-1 pt-0.5">
-            <Sparkles className="w-3.5 h-3.5" /> Ngày dự sinh (EDD) của {profile.babyNickname}!
+            <Sparkles className="w-3.5 h-3.5" />{' '}
+            {tr(
+              `Ngày dự sinh (EDD) của ${profile.babyNickname}!`,
+              `${profile.babyNickname}'s Estimated Due Date (EDD)!`
+            )}
           </p>
         )}
 
@@ -238,7 +267,10 @@ export const PregnancyCalendarCard: React.FC<PregnancyCalendarCardProps> = ({
         ) : (
           !isEddDay && (
             <p className="text-[11px] text-[#8A777D]">
-              Chưa có lịch hẹn hay ghi nhận sức khỏe nào vào ngày này.
+              {tr(
+                'Chưa có lịch hẹn hay ghi nhận sức khỏe nào vào ngày này.',
+                'No appointments or health logs recorded for this day.'
+              )}
             </p>
           )
         )}

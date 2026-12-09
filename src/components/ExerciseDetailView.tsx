@@ -14,6 +14,7 @@ import {
   Wind,
 } from 'lucide-react';
 import type { PrenatalExercise } from '../data/exercisesData';
+import { useAppLanguage } from '../utils/i18n';
 import { formatDuration } from '../utils/pregnancyCalc';
 import { ExercisePoseArtwork } from './ExercisePoseArtwork';
 
@@ -30,6 +31,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
   onToggleDoneToday,
   onBack,
 }) => {
+  const { tr } = useAppLanguage();
   const [guidedOpen, setGuidedOpen] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [remainingSec, setRemainingSec] = useState(
@@ -85,7 +87,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FAF0EC] hover:bg-[#F3E2DC] text-[#5D4B52] text-xs font-bold cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Danh sách bài tập
+          {tr('Danh sách bài tập', 'Exercise list')}
         </button>
 
         <button
@@ -99,11 +101,11 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
         >
           {isDoneToday ? (
             <>
-              <CheckCircle2 className="w-3.5 h-3.5" /> Đã tập hôm nay
+              <CheckCircle2 className="w-3.5 h-3.5" /> {tr('Đã tập hôm nay', 'Done today')}
             </>
           ) : (
             <>
-              <Circle className="w-3.5 h-3.5" /> Đánh dấu hoàn thành
+              <Circle className="w-3.5 h-3.5" /> {tr('Đánh dấu hoàn thành', 'Mark completed')}
             </>
           )}
         </button>
@@ -125,7 +127,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
                 {exercise.frequency}
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF2EE] text-[#6E5C63]">
-                Mức {exercise.intensity}
+                {tr(`Mức ${exercise.intensity}`, `Level: ${exercise.intensity}`)}
               </span>
             </div>
           </div>
@@ -135,19 +137,19 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
         <ExercisePoseArtwork poseId={exercise.poseId} />
 
         <div className="text-xs text-[#4F4046] bg-[#FAF6F4] rounded-2xl p-3">
-          <span className="font-bold text-[#D65D76]">Lợi ích cho mẹ & bé: </span>
+          <span className="font-bold text-[#D65D76]">{tr('Lợi ích cho mẹ & bé: ', 'Benefits: ')}</span>
           {exercise.benefitsForMomAndBaby}
         </div>
 
         <div className="grid grid-cols-1 gap-2 text-xs">
           <div className="bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3]">
-            <span className="font-bold text-[#3D3136]">Chuẩn bị: </span>
+            <span className="font-bold text-[#3D3136]">{tr('Chuẩn bị: ', 'Preparation: ')}</span>
             <span className="text-[#5D4B52]">{exercise.equipment}</span>
           </div>
           <div className="bg-[#EEF7F3] rounded-2xl p-2.5 border border-[#D4E8DF] flex items-start gap-2 text-[#2E5D4B]">
             <Wind className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold">Nhịp thở chuẩn: </span>
+              <span className="font-bold">{tr('Nhịp thở chuẩn: ', 'Breathing cue: ')}</span>
               <span>{exercise.breathingCue}</span>
             </div>
           </div>
@@ -159,7 +161,8 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
             onClick={startGuided}
             className="w-full py-3 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition"
           >
-            <Play className="w-4 h-4 fill-current" /> Bắt đầu tập theo hướng dẫn từng bước
+            <Play className="w-4 h-4 fill-current" />{' '}
+            {tr('Bắt đầu tập theo hướng dẫn từng bước', 'Start Guided Step-by-Step Session')}
           </button>
         )}
       </section>
@@ -170,7 +173,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#D65D76] flex items-center gap-1">
               <Sparkles className="w-4 h-4" />
-              Đang tập Bước {stepIdx + 1}/{steps.length}
+              {tr(`Đang tập Bước ${stepIdx + 1}/${steps.length}`, `Step ${stepIdx + 1}/${steps.length}`)}
             </span>
             <span className="text-lg font-extrabold text-[#3D3136] tabular-nums">
               {formatDuration(remainingSec)}
@@ -182,7 +185,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
             <p className="text-xs text-[#4F4046] leading-relaxed">{activeStep.instruction}</p>
             {activeStep.tip && (
               <p className="text-[11px] text-[#3F7A61] font-semibold pt-1">
-                💡 Mẹo: {activeStep.tip}
+                💡 {tr('Mẹo:', 'Tip:')} {activeStep.tip}
               </p>
             )}
           </div>
@@ -192,7 +195,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               type="button"
               onClick={() => selectStep(stepIdx - 1)}
               disabled={stepIdx === 0}
-              aria-label="Bước trước"
+              aria-label={tr('Bước trước', 'Previous step')}
               className="px-3 py-2 rounded-xl bg-white text-[#5D4B52] text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -204,18 +207,18 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
             >
               {isPlaying ? (
                 <>
-                  <Pause className="w-4 h-4" /> Tạm dừng
+                  <Pause className="w-4 h-4" /> {tr('Tạm dừng', 'Pause')}
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 fill-current" /> Tiếp tục
+                  <Play className="w-4 h-4 fill-current" /> {tr('Tiếp tục', 'Resume')}
                 </>
               )}
             </button>
             <button
               type="button"
               onClick={() => selectStep(stepIdx)}
-              aria-label="Đặt lại bước"
+              aria-label={tr('Đặt lại bước', 'Reset step')}
               className="px-3 py-2 rounded-xl bg-white text-[#5D4B52] text-xs font-bold cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
@@ -224,7 +227,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
               type="button"
               onClick={() => selectStep(stepIdx + 1)}
               disabled={stepIdx >= steps.length - 1}
-              aria-label="Bước tiếp"
+              aria-label={tr('Bước tiếp', 'Next step')}
               className="px-3 py-2 rounded-xl bg-white text-[#5D4B52] text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
@@ -236,7 +239,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
       {/* Detailed Step-by-Step Guide */}
       <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
         <h4 className="text-sm font-bold text-[#3D3136]">
-          Hướng dẫn chi tiết từng bước ({steps.length} bước)
+          {tr(`Hướng dẫn chi tiết từng bước (${steps.length} bước)`, `Step-by-Step Guide (${steps.length} steps)`)}
         </h4>
         <div className="space-y-2.5">
           {steps.map((step, idx) => {
@@ -269,7 +272,7 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
                 </p>
                 {step.tip && (
                   <p className="text-[11px] text-[#3F7A61] pl-7 font-semibold">
-                    💡 Mẹo tư thế đúng: {step.tip}
+                    💡 {tr('Mẹo tư thế đúng:', 'Posture tip:')} {step.tip}
                   </p>
                 )}
               </div>
@@ -281,13 +284,13 @@ export const ExerciseDetailView: React.FC<ExerciseDetailViewProps> = ({
       {/* Caution & Stop Signs */}
       <section className="rounded-3xl bg-[#FFF8EB] border border-[#F4DFB6] p-4 space-y-2">
         <p className="text-xs text-[#855A18]">
-          <span className="font-bold">Lưu ý an toàn: </span>
+          <span className="font-bold">{tr('Lưu ý an toàn: ', 'Safety note: ')}</span>
           {exercise.caution}
         </p>
         <div className="rounded-2xl bg-[#FDECEC] p-3 space-y-1">
           <p className="text-xs font-bold text-[#B03A3A] flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            Dừng tập ngay & liên hệ bác sĩ nếu thấy:
+            {tr('Dừng tập ngay & liên hệ bác sĩ nếu thấy:', 'Stop immediately & contact your doctor if you notice:')}
           </p>
           {exercise.stopSigns.map((sign) => (
             <p key={sign} className="text-[11px] text-[#7D2E2E] flex items-start gap-1.5">

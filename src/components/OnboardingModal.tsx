@@ -200,13 +200,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <form onSubmit={handleJoinRoomSubmit} className="p-6 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Mã Phòng Gia Đình (do Mẹ tạo)
+                {tr('Mã Phòng Gia Đình (do Mẹ tạo)', "Family Room Code (from Mom)")}
               </label>
               <input
                 type="text"
                 value={roomCodeInput}
                 onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                placeholder="VD: BTT-4829"
+                placeholder={tr('VD: BTT-4829', 'e.g. BTT-4829')}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm font-mono font-bold tracking-wider uppercase focus:outline-none focus:border-[#7BAE9B]"
               />
             </div>
@@ -214,19 +214,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                  Tên của bạn
+                  {tr('Tên của bạn', 'Your Name')}
                 </label>
                 <input
                   type="text"
                   value={relativeName}
                   onChange={(e) => setRelativeName(e.target.value)}
-                  placeholder="VD: Bố Hoàng"
+                  placeholder={tr('VD: Bố Hoàng', 'e.g. David')}
                   className="w-full px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#7BAE9B]"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                  Vai trò
+                  {tr('Vai trò', 'Role')}
                 </label>
                 <select
                   value={relativeRole}
@@ -235,7 +235,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 >
                   {FAMILY_ROLE_OPTIONS.map((role) => (
                     <option key={role} value={role}>
-                      {role}
+                      {lang === 'en'
+                        ? role === 'Bố của bé'
+                          ? "Baby's Dad"
+                          : role === 'Ông / Bà'
+                            ? 'Grandparent'
+                            : 'Caregiver'
+                        : role}
                     </option>
                   ))}
                 </select>
@@ -254,10 +260,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               {joiningRoom ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Đang kết nối phòng...
+                  {tr('Đang kết nối phòng...', 'Connecting to room...')}
                 </>
               ) : (
-                'Vào Phòng Gia Đình ngay'
+                tr('Vào Phòng Gia Đình ngay', 'Enter Family Room')
               )}
             </button>
 
@@ -267,7 +273,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 onClick={onCancel}
                 className="w-full py-2 rounded-2xl text-[#7A686E] hover:bg-[#FAF0EC] text-xs font-semibold transition cursor-pointer"
               >
-                Quay lại
+                {tr('Quay lại', 'Back')}
               </button>
             )}
           </form>
@@ -276,25 +282,25 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Tên của mẹ
+                {tr('Tên của mẹ', "Mom's Name")}
               </label>
               <input
                 type="text"
                 value={momName}
                 onChange={(e) => setMomName(e.target.value)}
-                placeholder="VD: Minh Thư"
+                placeholder={tr('VD: Minh Thư', 'e.g. Sarah')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#E87A90]"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Tên gọi ở nhà của bé
+                {tr('Tên gọi ở nhà của bé', "Baby's Nickname")}
               </label>
               <input
                 type="text"
                 value={babyNickname}
                 onChange={(e) => setBabyNickname(e.target.value)}
-                placeholder="VD: Bé Mây, Bắp..."
+                placeholder={tr('VD: Bé Mây, Bắp...', 'e.g. Little Cloud')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#E87A90]"
               />
             </div>
@@ -302,7 +308,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#6E5C63] mb-1.5">
-              Giới tính của bé
+              {tr('Giới tính của bé', "Baby's Gender")}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['unknown', 'girl', 'boy'] as const).map((g) => {
@@ -329,7 +335,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#6E5C63] mb-1.5">
-              Cách tính tuổi thai
+              {tr('Cách tính tuổi thai', 'Dating Method')}
             </label>
             <div className="grid grid-cols-2 gap-2 p-1 bg-[#FAF0EC] rounded-xl">
               <button
@@ -341,7 +347,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     : 'text-[#7A686E]'
                 }`}
               >
-                Theo ngày dự sinh
+                {tr('Theo ngày dự sinh', 'By Due Date (EDD)')}
               </button>
               <button
                 type="button"
@@ -352,7 +358,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     : 'text-[#7A686E]'
                 }`}
               >
-                Theo kỳ kinh cuối
+                {tr('Theo kỳ kinh cuối', 'By Last Period')}
               </button>
             </div>
           </div>
@@ -360,7 +366,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6E5C63] mb-1">
               <CalendarHeart className="w-3.5 h-3.5 text-[#E87A90]" />
-              {inputMode === 'edd' ? 'Ngày dự sinh (EDD)' : 'Ngày đầu kỳ kinh cuối (LMP)'}
+              {inputMode === 'edd'
+                ? tr('Ngày dự sinh (EDD)', 'Estimated Due Date (EDD)')
+                : tr('Ngày đầu kỳ kinh cuối (LMP)', 'First Day of LMP')}
             </label>
             <input
               type="date"
@@ -373,7 +381,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Cân nặng gốc (kg)
+                {tr('Cân nặng gốc (kg)', 'Pre-weight (kg)')}
               </label>
               <input
                 type="number"
@@ -385,7 +393,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Chiều cao (cm)
+                {tr('Chiều cao (cm)', 'Height (cm)')}
               </label>
               <input
                 type="number"
@@ -396,7 +404,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                Mục tiêu nước (ly)
+                {tr('Mục tiêu nước (ly)', 'Water goal (cups)')}
               </label>
               <input
                 type="number"
@@ -418,7 +426,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               type="submit"
               className="w-full py-3 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white font-bold text-sm shadow-md shadow-[#E87A90]/25 transition cursor-pointer"
             >
-              {initialProfile ? 'Lưu thay đổi' : 'Bắt đầu theo dõi thai kỳ'}
+              {initialProfile
+                ? tr('Lưu thay đổi', 'Save Changes')
+                : tr('Bắt đầu theo dõi thai kỳ', 'Start Tracking')}
             </button>
 
             {onLoadDemo && !initialProfile && (
@@ -428,7 +438,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 className="w-full py-2.5 rounded-2xl bg-[#EEF6F2] hover:bg-[#E1EFE8] text-[#4C826D] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
-                Trải nghiệm ngay với dữ liệu mẫu (Tuần 24)
+                {tr('Trải nghiệm ngay với dữ liệu mẫu (Tuần 24)', 'Try Sample Data (Week 24)')}
               </button>
             )}
 
@@ -438,7 +448,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 onClick={onCancel}
                 className="w-full py-2 rounded-2xl text-[#7A686E] hover:bg-[#FAF0EC] text-xs font-semibold transition cursor-pointer"
               >
-                Quay lại
+                {tr('Quay lại', 'Back')}
               </button>
             )}
           </div>

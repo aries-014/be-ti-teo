@@ -47,11 +47,11 @@ interface HandbookTabProps {
   onDeleteChecklistItem: (id: string) => void;
 }
 
-const CATEGORY_LABELS: Record<ChecklistItem['category'], string> = {
-  documents: 'Giấy tờ & Hồ sơ',
-  mom: 'Đồ cho Mẹ',
-  baby: 'Đồ cho Bé',
-  support: 'Cho Người nhà',
+const CATEGORY_LABELS: Record<ChecklistItem['category'], { vi: string; en: string }> = {
+  documents: { vi: 'Giấy tờ & Hồ sơ', en: 'Documents & Records' },
+  mom: { vi: 'Đồ cho Mẹ', en: 'For Mom' },
+  baby: { vi: 'Đồ cho Bé', en: 'For Baby' },
+  support: { vi: 'Cho Người nhà', en: 'For Support' },
 };
 
 export const HandbookTab: React.FC<HandbookTabProps> = ({
@@ -309,10 +309,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <div className="flex gap-1.5 flex-wrap">
             {(
               [
-                { id: 'all', label: 'Mọi mức độ' },
-                { id: 'recommended', label: 'Nên ăn' },
-                { id: 'limit', label: 'Hạn chế' },
-                { id: 'avoid', label: 'Cần tránh' },
+                { id: 'all', label: tr('Mọi mức độ', 'All levels') },
+                { id: 'recommended', label: tr('Nên ăn', 'Recommended') },
+                { id: 'limit', label: tr('Hạn chế', 'Limit') },
+                { id: 'avoid', label: tr('Cần tránh', 'Avoid') },
               ] as const
             ).map((f) => (
               <button
@@ -333,16 +333,19 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <div className="space-y-2.5">
             {filteredNutrition.length === 0 ? (
               <div className="bg-white rounded-3xl p-6 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-                Không tìm thấy thực phẩm phù hợp với từ khóa hoặc bộ lọc hiện tại.
+                {tr(
+                  'Không tìm thấy thực phẩm phù hợp với từ khóa hoặc bộ lọc hiện tại.',
+                  'No matching foods found for the current filter.'
+                )}
               </div>
             ) : (
               filteredNutrition.map((item) => {
                 const badge =
                   item.status === 'recommended'
-                    ? { label: 'Nên ăn', cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
+                    ? { label: tr('Nên ăn', 'Recommended'), cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
                     : item.status === 'limit'
-                      ? { label: 'Hạn chế', cls: 'bg-[#FFF3E0] text-[#AD6B24]' }
-                      : { label: 'Cần tránh', cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
+                      ? { label: tr('Hạn chế', 'Limit'), cls: 'bg-[#FFF3E0] text-[#AD6B24]' }
+                      : { label: tr('Cần tránh', 'Avoid'), cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
 
                 return (
                   <div
@@ -583,7 +586,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               </button>
             </div>
             <p className="text-xs text-[#6E5C63] leading-relaxed">
-              Chọn <span className="font-bold text-[#3D3136]">Miền → Tỉnh/Thành phố → Bệnh viện</span> để xem bảng giá tham khảo, quyền lợi từng gói và bảo lãnh bảo hiểm ({mergedHospitals.length} cơ sở).
+              {tr(
+                `Chọn Miền → Tỉnh/Thành phố → Bệnh viện để xem bảng giá tham khảo & quyền lợi. Nguồn tổng hợp từ danh mục cơ sở khám chữa bệnh Sở Y tế các tỉnh/thành & Bộ Y tế Việt Nam (${mergedHospitals.length} bệnh viện).`,
+                `Filter by Region → Province/City → Hospital for maternity packages & insurance support. Sourced from Vietnam Provincial Health Departments & Ministry of Health (${mergedHospitals.length} hospitals).`
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
               <span
@@ -594,8 +600,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 }`}
               >
                 {ratesSyncStatus === 'live' && liveRatesFeed?.syncedAt
-                  ? `Đồng bộ trực tuyến · ${new Date(liveRatesFeed.syncedAt).toLocaleDateString('vi-VN')}`
-                  : 'Bảng giá chuẩn tham khảo 12/2026'}
+                  ? `${tr('Đồng bộ trực tuyến', 'Live sync')} · ${new Date(liveRatesFeed.syncedAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN')}`
+                  : tr('Nguồn Sở Y tế VN · Giá tham khảo 12/2026', 'Vietnam Health Depts · 12/2026 Ref')}
               </span>
               {liveRatesFeed?.sourceNote && (
                 <span className="text-[#7A686E]">{liveRatesFeed.sourceNote}</span>
@@ -617,7 +623,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           {/* Step 1: Region filter */}
           <div className="space-y-1.5">
             <p className="text-[10px] font-bold uppercase text-[#8A777D] px-1">
-              1. Chọn Vùng miền
+              {tr('1. Chọn Vùng miền', '1. Select Region')}
             </p>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               <button
@@ -632,7 +638,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
                 }`}
               >
-                Tất cả miền ({mergedHospitals.length})
+                {tr('Tất cả miền', 'All regions')} ({mergedHospitals.length})
               </button>
               {HOSPITAL_REGIONS.map((reg) => {
                 const count = mergedHospitals.filter((h) => h.region === reg).length;
@@ -660,7 +666,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           {/* Step 2: Province sub-tabs within selected region */}
           <div className="space-y-1.5 bg-[#FFF9F6] p-2.5 rounded-2xl border border-[#F5E7E3]">
             <p className="text-[10px] font-bold uppercase text-[#B85C38] px-1">
-              2. Tab nhỏ Tỉnh / Thành phố {regionFilter !== 'all' ? `(${regionFilter})` : '(Cả nước)'}
+              {tr('2. Tab nhỏ Tỉnh / Thành phố', '2. Province / City')}{' '}
+              {regionFilter !== 'all' ? `(${regionFilter})` : tr('(Cả nước)', '(Nationwide)')}
             </p>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
               <button
@@ -672,7 +679,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     : 'bg-white text-[#5D4B52] border border-[#EFE0DC]'
                 }`}
               >
-                Tất cả tỉnh ({availableProvinces.reduce((s, p) => s + p.count, 0)})
+                {tr('Tất cả tỉnh', 'All provinces')} ({availableProvinces.reduce((s, p) => s + p.count, 0)})
               </button>
               {availableProvinces.map((p) => (
                 <button
@@ -702,7 +709,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
               }`}
             >
-              Mọi mô hình
+              {tr('Mọi mô hình', 'All tiers')}
             </button>
             {HOSPITAL_TIERS.map((tier) => (
               <button
@@ -722,17 +729,24 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
           {/* Breadcrumb indicator */}
           <p className="text-[11px] text-[#7A686E] px-1">
-            Đang hiển thị: <span className="font-bold text-[#3D3136]">{regionFilter === 'all' ? 'Tất cả miền' : regionFilter}</span>
+            {tr('Đang hiển thị:', 'Showing:')}{' '}
+            <span className="font-bold text-[#3D3136]">
+              {regionFilter === 'all' ? tr('Tất cả miền', 'All regions') : regionFilter}
+            </span>
             {' → '}
-            <span className="font-bold text-[#D65D76]">{provinceFilter === 'all' ? 'Tất cả tỉnh/TP' : provinceFilter}</span>
+            <span className="font-bold text-[#D65D76]">
+              {provinceFilter === 'all' ? tr('Tất cả tỉnh/TP', 'All provinces') : provinceFilter}
+            </span>
             {' · '}
-            <span className="font-bold">{filteredHospitals.length} bệnh viện</span>
+            <span className="font-bold">
+              {filteredHospitals.length} {tr('bệnh viện', 'hospitals')}
+            </span>
           </p>
 
           <div className="space-y-3">
             {filteredHospitals.length === 0 ? (
               <div className="bg-white rounded-3xl p-6 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-                Không tìm thấy bệnh viện phù hợp với bộ lọc hiện tại.
+                {tr('Không tìm thấy bệnh viện phù hợp với bộ lọc hiện tại.', 'No matching hospitals found.')}
               </div>
             ) : (
               filteredHospitals.map((hosp) => (
@@ -750,6 +764,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         <span className="inline-flex items-center gap-1">
                           <Building2 className="w-3 h-3 text-[#7BAE9B]" /> {hosp.city}
                         </span>
+                        {hosp.healthAuthority && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#2F6A52] text-[9px] font-bold">
+                            {hosp.healthAuthority}
+                          </span>
+                        )}
                       </div>
                       <h4 className="text-sm font-bold text-[#3D3136] leading-snug mt-0.5">
                         {hosp.hospitalName}
@@ -772,29 +791,29 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   <div className="bg-[#FFF8F2] border border-[#F5E1D0] rounded-2xl p-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-[#9E521C]">
-                        Giá tham khảo các gói
+                        {tr('Giá tham khảo các gói', 'Estimated Package Prices')}
                       </span>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#8A6240] border border-[#F1DAC5]">
-                        Cập nhật: {hosp.priceBreakdown.updatedAt}
+                        {tr('Cập nhật:', 'Updated:')} {hosp.priceBreakdown.updatedAt}
                       </span>
                     </div>
                     <div className="text-[11px] text-[#5D4B52] space-y-1">
                       <p>
-                        <span className="font-bold text-[#3D3136]">• Sinh thường:</span>{' '}
+                        <span className="font-bold text-[#3D3136]">• {tr('Sinh thường:', 'Vaginal birth:')}</span>{' '}
                         {hosp.priceBreakdown.normalBirth}
                       </p>
                       <p>
-                        <span className="font-bold text-[#3D3136]">• Sinh mổ:</span>{' '}
+                        <span className="font-bold text-[#3D3136]">• {tr('Sinh mổ:', 'C-section:')}</span>{' '}
                         {hosp.priceBreakdown.cSection}
                       </p>
                       <p>
-                        <span className="font-bold text-[#3D3136]">• Phòng &amp; dịch vụ:</span>{' '}
+                        <span className="font-bold text-[#3D3136]">• {tr('Phòng & dịch vụ:', 'Room & services:')}</span>{' '}
                         {hosp.priceBreakdown.extraServices}
                       </p>
                     </div>
                     {hosp.priceBreakdown.promoNote && (
                       <p className="text-[10px] font-semibold text-[#C84E68] bg-[#FDF0F3] px-2.5 py-1 rounded-xl">
-                        Ưu đãi / Lưu ý gói: {hosp.priceBreakdown.promoNote}
+                        {tr('Ưu đãi / Lưu ý gói:', 'Promo / Notes:')} {hosp.priceBreakdown.promoNote}
                       </p>
                     )}
                   </div>
@@ -820,7 +839,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   </ul>
 
                   <div className="text-[11px] text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl">
-                    <span className="font-bold">Bảo hiểm áp dụng:</span> {hosp.insuranceSupport}
+                    <span className="font-bold">{tr('Bảo hiểm áp dụng:', 'Insurance:')}</span> {hosp.insuranceSupport}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -831,7 +850,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       rel="noopener noreferrer"
                       className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FAF2EE] hover:bg-[#F3E4DE] text-[#D65D76] text-[10px] font-bold"
                     >
-                      Trang gốc <ExternalLink className="w-3 h-3" />
+                      {tr('Trang gốc', 'Source')} <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
                 </div>
@@ -875,7 +894,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 type="text"
                 value={newItemLabel}
                 onChange={(e) => setNewItemLabel(e.target.value)}
-                placeholder="Thêm món đồ cần mang..."
+                placeholder={tr('Thêm món đồ cần mang...', 'Add item to pack...')}
                 className="flex-1 px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
               />
               <select
@@ -883,14 +902,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 onChange={(e) => setNewItemCat(e.target.value as ChecklistItem['category'])}
                 className="px-2 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs"
               >
-                <option value="mom">Mẹ</option>
-                <option value="baby">Bé</option>
-                <option value="documents">Giấy tờ</option>
-                <option value="support">Người nhà</option>
+                <option value="mom">{tr('Mẹ', 'Mom')}</option>
+                <option value="baby">{tr('Bé', 'Baby')}</option>
+                <option value="documents">{tr('Giấy tờ', 'Docs')}</option>
+                <option value="support">{tr('Người nhà', 'Family')}</option>
               </select>
               <button
                 type="submit"
-                aria-label="Thêm vào giỏ"
+                aria-label={tr('Thêm vào giỏ', 'Add to bag')}
                 className="px-3 py-2 rounded-xl bg-[#E87A90] text-white cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -904,7 +923,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             return (
               <section key={cat} className="bg-white rounded-3xl p-4 border border-[#F3E4E0] space-y-2">
                 <h4 className="text-xs font-bold text-[#D65D76] uppercase tracking-wide">
-                  {CATEGORY_LABELS[cat]}
+                  {lang === 'en' ? CATEGORY_LABELS[cat].en : CATEGORY_LABELS[cat].vi}
                 </h4>
                 <div className="space-y-1.5">
                   {items.map((item) => (

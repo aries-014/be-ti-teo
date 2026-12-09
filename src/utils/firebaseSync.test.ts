@@ -4,10 +4,12 @@ import {
   PUBLIC_WEB_APP_URL,
   resolvePublicShareBaseUrl,
 } from './familyShare';
+import { HOSPITAL_MATERNITY_PACKAGES } from '../data/hospitalPackagesData';
 import {
   buildRoomInviteUrl,
   extractRoomMembers,
   extractRoomMessages,
+  extractRoomPhotos,
   generateRoomCode,
   normalizeRoomCode,
   parseRoomHash,
@@ -101,5 +103,38 @@ describe('firebaseSync helpers', () => {
 
     const msgs = extractRoomMessages(mockRoom);
     expect(msgs.map((m) => m.id)).toEqual(['msg1', 'msg2']);
+
+    mockRoom.photos = {
+      p1: {
+        id: 'p1',
+        title: 'Ảnh siêu âm cũ',
+        takenDate: '2026-12-01',
+        uploaderName: 'Minh Thư',
+        uploaderRole: 'Mẹ bầu',
+        uploaderDeviceId: 'dev-mom',
+        category: 'ultrasound',
+        dataUrl: 'data:image/jpeg;base64,AAA',
+        createdAt: '2026-12-01T08:00:00Z',
+      },
+      p2: {
+        id: 'p2',
+        title: 'Hai mẹ con chụp hôm nay',
+        takenDate: '2026-12-09',
+        uploaderName: 'Minh Thư',
+        uploaderRole: 'Mẹ bầu',
+        uploaderDeviceId: 'dev-mom',
+        category: 'mom_baby',
+        dataUrl: 'data:image/jpeg;base64,BBB',
+        createdAt: '2026-12-09T09:00:00Z',
+      },
+    };
+    const photos = extractRoomPhotos(mockRoom);
+    expect(photos.map((p) => p.id)).toEqual(['p2', 'p1']);
+  });
+
+  it('includes expanded provincial hospitals sourced from Vietnam Health Departments', () => {
+    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(45);
+    const withAuthority = HOSPITAL_MATERNITY_PACKAGES.filter((h) => h.healthAuthority);
+    expect(withAuthority.length).toBeGreaterThanOrEqual(20);
   });
 });
