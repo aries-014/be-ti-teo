@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HOSPITAL_MATERNITY_PACKAGES,
   MATERNITY_INSURANCES,
   MATERNITY_VACCINES,
 } from '../data/benefitsData';
+import {
+  HOSPITAL_MATERNITY_PACKAGES,
+  HOSPITAL_REGIONS,
+} from '../data/hospitalPackagesData';
 import { PRENATAL_EXERCISES } from '../data/exercisesData';
 import { DEFAULT_MILESTONES, FOOD_CATEGORIES, NUTRITION_GUIDE } from '../data/handbookData';
 import { getStageForWeek, PREGNANCY_STAGE_GUIDELINES } from '../data/stageGuidelines';
@@ -146,11 +149,14 @@ describe('stageGuidelines & food library', () => {
     }
   });
 
-  it('provides maternity insurances, pregnancy vaccines, and hospital maternity package guides', () => {
+  it('provides maternity insurances, pregnancy vaccines, and nationwide hospital maternity packages', () => {
     expect(MATERNITY_INSURANCES.length).toBeGreaterThanOrEqual(4);
     expect(MATERNITY_VACCINES.some((v) => v.status === 'essential')).toBe(true);
     expect(MATERNITY_VACCINES.some((v) => v.status === 'avoid_pregnant')).toBe(true);
-    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(6);
+    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(18);
+    for (const reg of HOSPITAL_REGIONS) {
+      expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.region === reg)).toBe(true);
+    }
     expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Công lập tuyến đầu')).toBe(true);
     expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Tư nhân & Quốc tế')).toBe(true);
   });

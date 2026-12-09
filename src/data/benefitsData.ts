@@ -19,17 +19,6 @@ export interface MaternityVaccineInfo {
   notes: string;
 }
 
-export interface HospitalMaternityPackageInfo {
-  id: string;
-  hospitalName: string;
-  region: string;
-  type: 'Công lập tuyến đầu' | 'Tư nhân & Quốc tế';
-  packages: string[];
-  insuranceSupport: string;
-  includedItems: string[];
-  highlight: string;
-}
-
 export const MATERNITY_INSURANCES: MaternityInsuranceInfo[] = [
   {
     id: 'ins-bhyt',
@@ -155,92 +144,5 @@ export const MATERNITY_VACCINES: MaternityVaccineInfo[] = [
     doses: 'Chống chỉ định trong suốt thời gian đang mang thai',
     protection: 'Cần hoàn tất trước khi có bầu để phòng Rubella bẩm sinh và thủy đậu thai kỳ.',
     notes: 'Nếu chưa kịp tiêm trước khi mang thai, mẹ giữ vệ sinh tránh tiếp xúc nguồn lây và tiêm bù sau khi sinh xong.',
-  },
-];
-
-export const HOSPITAL_MATERNITY_PACKAGES: HospitalMaternityPackageInfo[] = [
-  {
-    id: 'hosp-pstw',
-    hospitalName: 'Bệnh viện Phụ sản Trung ương (Viện C)',
-    region: 'Hà Nội',
-    type: 'Công lập tuyến đầu',
-    packages: ['Sinh thường / Sinh mổ BHYT (Khu thường)', 'Gói sinh dịch vụ / Chọn bác sĩ / Sinh gia đình'],
-    insuranceSupport: 'Áp dụng BHYT đúng tuyến & thông tuyến nội trú; thanh toán quyết toán tạm ứng khi xuất viện.',
-    includedItems: [
-      'Theo dõi chuyển dạ, đỡ đẻ thường hoặc phẫu thuật lấy thai với ekip bác sĩ tuyến cuối.',
-      'Tùy chọn dịch vụ: chọn bác sĩ đỡ/mổ, gây tê ngoài màng cứng giảm đau, phòng dịch vụ theo yêu cầu.',
-      'Chăm sóc sau sinh, sàng lọc sơ sinh cơ bản và tiêm vitamin K / Viêm gan B cho bé.',
-    ],
-    highlight: 'Thế mạnh xử lý ca khó, sinh non và cấp cứu sản – sơ sinh tuyến cuối miền Bắc với chi phí hợp lý.',
-  },
-  {
-    id: 'hosp-pshn',
-    hospitalName: 'Bệnh viện Phụ sản Hà Nội',
-    region: 'Hà Nội',
-    type: 'Công lập tuyến đầu',
-    packages: ['Sinh khoa Thường (Khu A — BHYT)', 'Gói sinh tự nguyện trọn gói (Khu D3, D4, D5)'],
-    insuranceSupport: 'Áp dụng BHYT phần viện phí theo quy định; phần dịch vụ tự nguyện tính theo bảng giá niêm yết.',
-    includedItems: [
-      'Chọn bác sĩ đỡ đẻ hoặc mổ lấy thai, phòng sinh gia đình có người thân đồng hành.',
-      'Gây tê ngoài màng cứng giảm đau trong đẻ; phòng lưu viện tự nguyện khép kín có nôi bé.',
-      'Dịch vụ hậu sản tự chọn: chiếu tia Plasma lạnh vết mổ/khâu, xông hơi sàn chậu, tắm & massage bé.',
-    ],
-    highlight: 'Kết hợp chuyên môn bệnh viện hạng I Thủ đô với khu dịch vụ D khang trang, nhiều tiện ích phục hồi sau sinh.',
-  },
-  {
-    id: 'hosp-tudu',
-    hospitalName: 'Bệnh viện Từ Dũ',
-    region: 'TP.HCM',
-    type: 'Công lập tuyến đầu',
-    packages: ['Gói sanh tiêu chuẩn (~3 ngày lưu viện)', 'Sanh dịch vụ / Sanh gia đình / Sanh thương gia'],
-    insuranceSupport: 'Áp dụng BHYT theo quy định cho phần nội trú; chi phí phòng dịch vụ/thương gia và phát sinh tính riêng.',
-    includedItems: [
-      'Công sinh thường hoặc mổ lấy thai chủ động/theo yêu cầu bác sĩ; da kề da sau sinh.',
-      'Phòng 1–2 giường tiện nghi (khu dịch vụ/thương gia), cho phép người nhà vào phòng sanh gia đình.',
-      'Chăm sóc thiết yếu sau sinh cho mẹ và bé, sàng lọc sơ sinh và tiêm mũi đầu cho trẻ.',
-    ],
-    highlight: 'Bệnh viện đầu ngành Sản Phụ khoa phía Nam, linh hoạt đăng ký dịch vụ ngay khi nhập viện.',
-  },
-  {
-    id: 'hosp-tamanh',
-    hospitalName: 'Hệ thống Bệnh viện Đa khoa Tâm Anh',
-    region: 'Hà Nội & TP.HCM',
-    type: 'Tư nhân & Quốc tế',
-    packages: ['Gói thai sản 12, 22, 27, 32, 36 tuần', 'Gói chuyển dạ (sinh thường / sinh mổ)'],
-    insuranceSupport: 'Hỗ trợ BHYT + Bảo lãnh viện phí với nhiều hãng bảo hiểm sức khỏe thương mại.',
-    includedItems: [
-      'Trọn bộ lịch khám thai, siêu âm 4D/5D, xét nghiệm máu, OGTT tiểu đường thai kỳ, GBS & monitoring.',
-      'Sinh không đau (gây tê ngoài màng cứng), da kề da, bố cắt rốn cho bé, lớp học tiền sản miễn phí.',
-      'Phòng nội trú tiêu chuẩn khách sạn, phục vụ suất ăn dinh dưỡng tận giường, chiếu tia Plasma & sàng lọc gót chân bé.',
-    ],
-    highlight: 'Quy tụ nhiều chuyên gia đầu ngành Sản & Hỗ trợ sinh sản (IVF), mạnh về theo dõi thai kỳ nguy cơ cao.',
-  },
-  {
-    id: 'hosp-vinmec',
-    hospitalName: 'Hệ thống Y tế Vinmec',
-    region: 'Toàn quốc',
-    type: 'Tư nhân & Quốc tế',
-    packages: ['Gói thai sản 12 tuần, 27 tuần, 36 tuần', 'Gói chuyển dạ'],
-    insuranceSupport: 'Liên kết bảo lãnh viện phí rộng rãi với bảo hiểm sức khỏe trong nước & quốc tế (có áp dụng BHYT tùy cơ sở).',
-    includedItems: [
-      'Toàn bộ mốc khám sản khoa, siêu âm hình thái 3D/4D, xét nghiệm máu, nước tiểu & sàng lọc theo tuần gói.',
-      'Ekip đỡ đẻ/mổ, gây tê giảm đau ngoài màng cứng, phòng sinh – phòng mổ vô khuẩn chuẩn quốc tế.',
-      'Chăm sóc mẹ & bé sau sinh toàn diện (bác sĩ Sản & Nhi thăm khám mỗi ngày, tắm bé, sàng lọc sơ sinh, bộ quà tặng).',
-    ],
-    highlight: 'Không gian riêng tư yên tĩnh, quy trình vô khuẩn chặt chẽ và bảo mật thông tin chuẩn quốc tế.',
-  },
-  {
-    id: 'hosp-thucuc-hn-pd',
-    hospitalName: 'BV Thu Cúc TCI · Hồng Ngọc · Phương Đông',
-    region: 'Hà Nội',
-    type: 'Tư nhân & Quốc tế',
-    packages: ['Gói thai sản trọn gói từ tuần 12 / 22 / 28 / 36', 'Gói đi sinh không kèm khám trước'],
-    insuranceSupport: 'Hỗ trợ thanh toán BHYT + Bảo lãnh viện phí trực tiếp các hãng bảo hiểm thương mại.',
-    includedItems: [
-      'Khám thai định kỳ, siêu âm 4D/5D, các xét nghiệm sàng lọc và lớp học tiền sản.',
-      'Giảm đau ngoài màng cứng, chọn bác sĩ đỡ/mổ theo yêu cầu, da kề da & quay/chụp khoảnh khắc bé chào đời.',
-      'Chiếu tia Plasma vết thương, xông hơi phục hồi, sàng lọc máu gót chân & thính lực sơ sinh, cơm cữ tận phòng.',
-    ],
-    highlight: 'Thủ tục nhanh gọn, dịch vụ kiểu bệnh viện – khách sạn, thường có nhiều ưu đãi trọn gói và chăm sóc nhẹ nhàng.',
   },
 ];
