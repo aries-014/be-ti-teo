@@ -4,6 +4,7 @@ import {
   DEFAULT_SUPPLEMENTS,
 } from '../data/handbookData';
 import type {
+  AppSettings,
   PregnancyAppState,
   PregnancyProfile,
   PrenatalMilestone,
@@ -11,6 +12,79 @@ import type {
 import { addDays, formatLocalDate } from './pregnancyCalc';
 
 const STORAGE_KEY = 'mombaby_pregnancy_state_v1';
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  language: 'vi',
+  theme: 'pastel-pink',
+  reminders: {
+    enabled: true,
+    medicine: {
+      enabled: true,
+      time: '08:30',
+    },
+    water: {
+      enabled: true,
+      intervalHours: 2,
+      startTime: '08:00',
+      endTime: '21:00',
+    },
+    checkup: {
+      enabled: true,
+      daysBefore: 2,
+      time: '09:00',
+    },
+    health: {
+      enabled: true,
+      time: '20:00',
+    },
+  },
+};
+
+export function normalizeAppSettings(raw?: Partial<AppSettings> | null): AppSettings {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_APP_SETTINGS,
+      reminders: {
+        ...DEFAULT_APP_SETTINGS.reminders,
+        medicine: { ...DEFAULT_APP_SETTINGS.reminders.medicine },
+        water: { ...DEFAULT_APP_SETTINGS.reminders.water },
+        checkup: { ...DEFAULT_APP_SETTINGS.reminders.checkup },
+        health: { ...DEFAULT_APP_SETTINGS.reminders.health },
+      },
+    };
+  }
+  const rem = raw.reminders;
+  return {
+    language: raw.language === 'en' ? 'en' : 'vi',
+    theme:
+      raw.theme === 'light' ||
+      raw.theme === 'dark' ||
+      raw.theme === 'navy-dark' ||
+      raw.theme === 'mint-sage' ||
+      raw.theme === 'lavender-calm'
+        ? raw.theme
+        : 'pastel-pink',
+    reminders: {
+      enabled: rem?.enabled ?? DEFAULT_APP_SETTINGS.reminders.enabled,
+      medicine: {
+        ...DEFAULT_APP_SETTINGS.reminders.medicine,
+        ...(rem?.medicine ?? {}),
+      },
+      water: {
+        ...DEFAULT_APP_SETTINGS.reminders.water,
+        ...(rem?.water ?? {}),
+      },
+      checkup: {
+        ...DEFAULT_APP_SETTINGS.reminders.checkup,
+        ...(rem?.checkup ?? {}),
+      },
+      health: {
+        ...DEFAULT_APP_SETTINGS.reminders.health,
+        ...(rem?.health ?? {}),
+      },
+    },
+  };
+}
 
 function mergeDefaultMilestones(
   saved: PrenatalMilestone[] | undefined,
@@ -49,6 +123,7 @@ export function createInitialState(profile: PregnancyProfile | null = null): Pre
       },
       familyRoomCode: undefined,
       joinedFamilySession: null,
+      appSettings: normalizeAppSettings(null),
     };
 }
 
@@ -97,6 +172,7 @@ export function loadAppState(): PregnancyAppState {
         parsed.joinedFamilySession && typeof parsed.joinedFamilySession === 'object'
           ? parsed.joinedFamilySession
           : null,
+      appSettings: normalizeAppSettings(parsed.appSettings),
     };
   } catch {
     return createInitialState(null);

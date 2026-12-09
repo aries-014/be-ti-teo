@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { CalendarHeart, Loader2, Sparkles, Users } from 'lucide-react';
 import type {
+  BabyGender,
   DateInputMode,
   FamilyRole,
   JoinedFamilySession,
   PregnancyProfile,
 } from '../types/pregnancy';
+import { GENDER_LABELS } from '../utils/appPreferences';
 import { joinFamilyRoom, normalizeRoomCode } from '../utils/firebaseSync';
 import { addDays, formatLocalDate } from '../utils/pregnancyCalc';
 
@@ -42,6 +44,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   const [momName, setMomName] = useState(initialProfile?.momName ?? '');
   const [babyNickname, setBabyNickname] = useState(initialProfile?.babyNickname ?? '');
+  const [babyGender, setBabyGender] = useState<BabyGender>(
+    initialProfile?.babyGender ?? 'unknown'
+  );
   const [inputMode, setInputMode] = useState<DateInputMode>(initialProfile?.inputMode ?? 'edd');
   const [referenceDate, setReferenceDate] = useState(
     initialProfile?.referenceDate ?? defaultEdd
@@ -80,6 +85,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     onSave({
       momName: trimmedName,
       babyNickname: trimmedBaby,
+      babyGender,
       inputMode,
       referenceDate,
       prePregnancyWeightKg: weight,
@@ -283,6 +289,33 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 placeholder="VD: Bé Mây, Bắp..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-sm focus:outline-none focus:border-[#E87A90]"
               />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#6E5C63] mb-1.5">
+              Giới tính của bé
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(['unknown', 'girl', 'boy'] as const).map((g) => {
+                const info = GENDER_LABELS[g];
+                const active = babyGender === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setBabyGender(g)}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 cursor-pointer ${
+                      active
+                        ? 'bg-[#E87A90] text-white border-[#E87A90] shadow-xs'
+                        : 'bg-[#FFFBF8] text-[#5D4B52] border-[#EFE0DC]'
+                    }`}
+                  >
+                    <span>{info.emoji}</span>
+                    <span>{info.vi}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

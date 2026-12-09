@@ -1,10 +1,12 @@
 export type DateInputMode = 'edd' | 'lmp';
+export type BabyGender = 'unknown' | 'girl' | 'boy';
 
 export type MoodType = 'happy' | 'calm' | 'tired' | 'anxious' | 'emotional';
 
 export interface PregnancyProfile {
   momName: string;
   babyNickname: string;
+  babyGender?: BabyGender;
   inputMode: DateInputMode;
   /** YYYY-MM-DD */
   referenceDate: string;
@@ -185,6 +187,45 @@ export interface JoinedFamilySession {
   joinedAt: string;
 }
 
+export type AppLanguage = 'vi' | 'en';
+
+export type AppTheme =
+  | 'pastel-pink'
+  | 'light'
+  | 'dark'
+  | 'navy-dark'
+  | 'mint-sage'
+  | 'lavender-calm';
+
+export interface AppRemindersSettings {
+  enabled: boolean;
+  medicine: {
+    enabled: boolean;
+    time: string; // HH:mm
+  };
+  water: {
+    enabled: boolean;
+    intervalHours: number;
+    startTime: string;
+    endTime: string;
+  };
+  checkup: {
+    enabled: boolean;
+    daysBefore: number;
+    time: string;
+  };
+  health: {
+    enabled: boolean;
+    time: string;
+  };
+}
+
+export interface AppSettings {
+  language: AppLanguage;
+  theme: AppTheme;
+  reminders: AppRemindersSettings;
+}
+
 export interface PregnancyAppState {
   profile: PregnancyProfile | null;
   healthLogs: HealthLog[];
@@ -203,4 +244,5 @@ export interface PregnancyAppState {
   familyShareSettings: FamilyShareSettings;
   familyRoomCode?: string;
   joinedFamilySession?: JoinedFamilySession | null;
+  appSettings?: AppSettings;
 }

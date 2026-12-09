@@ -2,19 +2,28 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Apple,
   ArrowRight,
+  Baby,
+  Bell,
   Building2,
+  CalendarHeart,
   Check,
   CheckCircle2,
   Circle,
   Copy,
   Download,
+  Droplets,
   ExternalLink,
+  Globe,
+  HeartPulse,
   Hospital,
   Luggage,
   MapPin,
+  Palette,
+  Pill,
   Plus,
   RefreshCw,
   RotateCcw,
+  Save,
   Search,
   Settings,
   ShieldCheck,
@@ -23,6 +32,7 @@ import {
   Syringe,
   Trash2,
   Upload,
+  UserRound,
 } from 'lucide-react';
 import {
   MATERNITY_INSURANCES,
@@ -43,15 +53,31 @@ import {
   type HospitalTier,
   type LiveHospitalRatesFeed,
 } from '../data/hospitalPackagesData';
+import {
+  GENDER_LABELS,
+  sendBrowserNotification,
+  THEME_OPTIONS,
+  UI_COPY,
+} from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
-import type { ChecklistItem, PregnancyAppState, PregnancyProfile } from '../types/pregnancy';
+import type {
+  AppSettings,
+  BabyGender,
+  ChecklistItem,
+  DateInputMode,
+  PregnancyAppState,
+  PregnancyProfile,
+} from '../types/pregnancy';
 
 interface HandbookTabProps {
   state: PregnancyAppState;
   profile: PregnancyProfile;
+  appSettings: AppSettings;
   onToggleChecklist: (id: string) => void;
   onAddChecklistItem: (item: ChecklistItem) => void;
   onDeleteChecklistItem: (id: string) => void;
+  onUpdateProfile: (next: PregnancyProfile) => void;
+  onUpdateAppSettings: (next: AppSettings) => void;
   onEditProfile: () => void;
   onImportState: (next: PregnancyAppState) => void;
   onLoadDemo: () => void;
@@ -68,9 +94,12 @@ const CATEGORY_LABELS: Record<ChecklistItem['category'], string> = {
 export const HandbookTab: React.FC<HandbookTabProps> = ({
   state,
   profile,
+  appSettings,
   onToggleChecklist,
   onAddChecklistItem,
   onDeleteChecklistItem,
+  onUpdateProfile,
+  onUpdateAppSettings,
   onEditProfile,
   onImportState,
   onLoadDemo,
@@ -89,6 +118,31 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [liveRatesFeed, setLiveRatesFeed] = useState<LiveHospitalRatesFeed | null>(null);
   const [loadingRates, setLoadingRates] = useState(false);
   const [ratesSyncStatus, setRatesSyncStatus] = useState<'idle' | 'live' | 'offline'>('idle');
+
+  // Inline Baby & Mom Settings form state
+  const [editBabyName, setEditBabyName] = useState(profile.babyNickname);
+  const [editBabyGender, setEditBabyGender] = useState<BabyGender>(profile.babyGender ?? 'unknown');
+  const [editInputMode, setEditInputMode] = useState<DateInputMode>(profile.inputMode);
+  const [editRefDate, setEditRefDate] = useState(profile.referenceDate);
+  const [editMomName, setEditMomName] = useState(profile.momName);
+  const [editPreWeight, setEditPreWeight] = useState(String(profile.prePregnancyWeightKg));
+  const [editHeightCm, setEditHeightCm] = useState(String(profile.heightCm));
+  const [editWaterGoal, setEditWaterGoal] = useState(String(profile.dailyWaterGoalCups));
+  const [profileSaveMsg, setProfileSaveMsg] = useState('');
+  const [notifyFeedback, setNotifyFeedback] = useState('');
+
+  useEffect(() => {
+    setEditBabyName(profile.babyNickname);
+    setEditBabyGender(profile.babyGender ?? 'unknown');
+    setEditInputMode(profile.inputMode);
+    setEditRefDate(profile.referenceDate);
+    setEditMomName(profile.momName);
+    setEditPreWeight(String(profile.prePregnancyWeightKg));
+    setEditHeightCm(String(profile.heightCm));
+    setEditWaterGoal(String(profile.dailyWaterGoalCups));
+  }, [profile]);
+
+  const tabLabels = UI_COPY[appSettings.language].handbookTabs;
 
   const [newItemLabel, setNewItemLabel] = useState('');
   const [newItemCat, setNewItemCat] = useState<ChecklistItem['category']>('mom');
@@ -287,7 +341,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           }`}
         >
           <Apple className="w-3.5 h-3.5 shrink-0" />
-          <span>Dinh dưỡng</span>
+          <span>{tabLabels.nutrition}</span>
         </button>
         <button
           type="button"
@@ -297,7 +351,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>Quyền lợi</span>
+          <span>{tabLabels.benefits}</span>
         </button>
         <button
           type="button"
@@ -307,7 +361,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           }`}
         >
           <Hospital className="w-3.5 h-3.5 shrink-0" />
-          <span>Gói viện</span>
+          <span>{tabLabels.hospitals}</span>
         </button>
         <button
           type="button"
@@ -317,7 +371,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           }`}
         >
           <Luggage className="w-3.5 h-3.5 shrink-0" />
-          <span>Giỏ đi sinh</span>
+          <span>{tabLabels.bag}</span>
         </button>
         <button
           type="button"
@@ -327,7 +381,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           }`}
         >
           <Settings className="w-3.5 h-3.5 shrink-0" />
-          <span>Hồ sơ</span>
+          <span>{tabLabels.settings}</span>
         </button>
       </div>
 
@@ -1020,25 +1074,635 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       )}
 
       {subTab === 'settings' && (
-        <div className="space-y-3">
-          <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] space-y-2">
-            <h3 className="text-sm font-bold text-[#3D3136]">Thông tin mẹ & bé</h3>
-            <div className="text-xs text-[#6E5C63] space-y-1">
-              <p>
-                Mẹ: <span className="font-bold text-[#3D3136]">{profile.momName}</span> · Bé:{' '}
-                <span className="font-bold text-[#D65D76]">{profile.babyNickname}</span>
-              </p>
-              <p>
-                Cân nặng gốc: {profile.prePregnancyWeightKg} kg · Chiều cao: {profile.heightCm} cm
+        <div className="space-y-4">
+          {/* Header Banner */}
+          <div className="bg-gradient-to-r from-[#FDF0F3] via-[#FFF6F1] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0] flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Settings className="w-4 h-4 text-[#D65D76]" />
+                Cài đặt &amp; Hồ sơ Thai kỳ
+              </h3>
+              <p className="text-xs text-[#6E5C63] mt-0.5">
+                Quản lý thông tin Em bé, Mẹ bầu, Ngôn ngữ, Giao diện &amp; Lời nhắc thông minh.
               </p>
             </div>
             <button
               type="button"
               onClick={onEditProfile}
-              className="w-full mt-2 py-2.5 rounded-2xl bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#D65D76] text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-[#F2D5DD] text-[#D65D76] text-[11px] font-bold shrink-0 cursor-pointer"
             >
-              Chỉnh sửa hồ sơ thai kỳ
+              Mở form nhanh
             </button>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const weight = Number(editPreWeight);
+              const height = Number(editHeightCm);
+              const water = Number(editWaterGoal);
+              if (!editRefDate) {
+                setProfileSaveMsg('Vui lòng chọn ngày dự sinh hoặc kỳ kinh cuối.');
+                return;
+              }
+              if (!Number.isFinite(weight) || weight < 30 || weight > 160) {
+                setProfileSaveMsg('Cân nặng trước mang thai nên từ 30–160 kg.');
+                return;
+              }
+              if (!Number.isFinite(height) || height < 120 || height > 210) {
+                setProfileSaveMsg('Chiều cao nên từ 120–210 cm.');
+                return;
+              }
+              onUpdateProfile({
+                ...profile,
+                babyNickname: editBabyName.trim() || 'Bé yêu',
+                babyGender: editBabyGender,
+                inputMode: editInputMode,
+                referenceDate: editRefDate,
+                momName: editMomName.trim() || 'Mẹ bầu',
+                prePregnancyWeightKg: weight,
+                heightCm: height,
+                dailyWaterGoalCups:
+                  Number.isFinite(water) && water >= 4 ? Math.min(16, water) : 8,
+              });
+              setProfileSaveMsg('Đã lưu thông tin Em bé & Mẹ!');
+              window.setTimeout(() => setProfileSaveMsg(''), 2500);
+            }}
+            className="space-y-3"
+          >
+            {/* 1. BABY SECTION */}
+            <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-[#D65D76] flex items-center gap-1.5">
+                <Baby className="w-4 h-4" />
+                1. Thông tin Em bé
+              </h4>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                  Tên gọi ở nhà của bé
+                </label>
+                <input
+                  type="text"
+                  value={editBabyName}
+                  onChange={(e) => setEditBabyName(e.target.value)}
+                  placeholder="VD: Bé Mây, Bắp..."
+                  className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5C63] mb-1.5">
+                  Giới tính của bé
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['unknown', 'girl', 'boy'] as const).map((g) => {
+                    const meta = GENDER_LABELS[g];
+                    const active = editBabyGender === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => {
+                          setEditBabyGender(g);
+                          onUpdateProfile({ ...profile, babyGender: g });
+                        }}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 cursor-pointer ${
+                          active
+                            ? 'bg-[#E87A90] text-white border-[#E87A90] shadow-xs'
+                            : 'bg-[#FFFBF8] text-[#5D4B52] border-[#EFE0DC]'
+                        }`}
+                      >
+                        <span>{meta.emoji}</span>
+                        <span>{appSettings.language === 'en' ? meta.en : meta.vi}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                    Cách tính tuổi thai
+                  </label>
+                  <select
+                    value={editInputMode}
+                    onChange={(e) => setEditInputMode(e.target.value as DateInputMode)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                  >
+                    <option value="edd">Ngày dự sinh (EDD)</option>
+                    <option value="lmp">Kỳ kinh cuối (LMP)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                    {editInputMode === 'edd' ? 'Ngày dự sinh' : 'Ngày đầu KCC'}
+                  </label>
+                  <input
+                    type="date"
+                    value={editRefDate}
+                    onChange={(e) => setEditRefDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 2. MOM SECTION */}
+            <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-[#7BAE9B] flex items-center gap-1.5">
+                <UserRound className="w-4 h-4" />
+                2. Hồ sơ &amp; Mục tiêu của Mẹ
+              </h4>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
+                  Tên của mẹ
+                </label>
+                <input
+                  type="text"
+                  value={editMomName}
+                  onChange={(e) => setEditMomName(e.target.value)}
+                  placeholder="VD: Minh Thư"
+                  className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                    Cân nặng (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={editPreWeight}
+                    onChange={(e) => setEditPreWeight(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                    Chiều cao (cm)
+                  </label>
+                  <input
+                    type="number"
+                    value={editHeightCm}
+                    onChange={(e) => setEditHeightCm(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
+                    Mục tiêu nước
+                  </label>
+                  <input
+                    type="number"
+                    min="4"
+                    max="16"
+                    value={editWaterGoal}
+                    onChange={(e) => setEditWaterGoal(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              {profileSaveMsg && (
+                <p className="text-xs text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl font-semibold">
+                  {profileSaveMsg}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                Lưu hồ sơ Em bé &amp; Mẹ
+              </button>
+            </section>
+          </form>
+
+          {/* 3. APP CONFIGURATION */}
+          <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-4">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-[#3D3136] flex items-center gap-1.5">
+              <Settings className="w-4 h-4 text-[#E87A90]" />
+              3. Cấu hình ứng dụng
+            </h4>
+
+            {/* 3A. Language */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-[#7BAE9B]" />
+                Ngôn ngữ hiển thị
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'vi', label: 'Tiếng Việt 🇻🇳', sub: 'Mặc định đầy đủ' },
+                    { id: 'en', label: 'English 🇺🇸', sub: 'Navigation & Shell' },
+                  ] as const
+                ).map((langOpt) => {
+                  const active = appSettings.language === langOpt.id;
+                  return (
+                    <button
+                      key={langOpt.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateAppSettings({ ...appSettings, language: langOpt.id })
+                      }
+                      className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                        active
+                          ? 'bg-[#FDF0F3] border-[#E87A90]'
+                          : 'bg-[#FFFBF8] border-[#EFE0DC]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#3D3136]">{langOpt.label}</p>
+                      <p className="text-[10px] text-[#7A686E]">{langOpt.sub}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3B. Theme / Color Palette */}
+            <div className="space-y-2 pt-1 border-t border-[#F3E4E0]">
+              <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-[#E87A90]" />
+                Giao diện &amp; Chủ đề màu ({THEME_OPTIONS.length} mẫu)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {THEME_OPTIONS.map((themeItem) => {
+                  const active = appSettings.theme === themeItem.id;
+                  return (
+                    <button
+                      key={themeItem.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateAppSettings({ ...appSettings, theme: themeItem.id })
+                      }
+                      className={`p-2.5 rounded-2xl border text-left transition cursor-pointer space-y-1.5 ${
+                        active
+                          ? 'bg-[#FDF0F3] border-[#E87A90] ring-1 ring-[#E87A90]'
+                          : 'bg-[#FFFBF8] border-[#EFE0DC]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="w-4 h-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: themeItem.swatchBg }}
+                          />
+                          <span
+                            className="w-4 h-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: themeItem.swatchPrimary }}
+                          />
+                          <span
+                            className="w-4 h-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: themeItem.swatchSecondary }}
+                          />
+                        </div>
+                        {active && <Check className="w-3.5 h-3.5 text-[#D65D76]" />}
+                      </div>
+                      <p className="text-[11px] font-bold text-[#3D3136] leading-tight">
+                        {appSettings.language === 'en' ? themeItem.nameEn : themeItem.nameVi}
+                      </p>
+                      <p className="text-[10px] text-[#7A686E] leading-tight">
+                        {appSettings.language === 'en'
+                          ? themeItem.descriptionEn
+                          : themeItem.descriptionVi}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3C. App Notifications & Smart Reminders */}
+            <div className="space-y-2.5 pt-2 border-t border-[#F3E4E0]">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-[#E87A90]" />
+                  Thông báo ứng dụng &amp; Lời nhắc
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateAppSettings({
+                      ...appSettings,
+                      reminders: {
+                        ...appSettings.reminders,
+                        enabled: !appSettings.reminders.enabled,
+                      },
+                    })
+                  }
+                  className={`w-11 h-6 rounded-full p-0.5 transition flex items-center cursor-pointer ${
+                    appSettings.reminders.enabled
+                      ? 'bg-[#7BAE9B] justify-end'
+                      : 'bg-[#D8C9C3] justify-start'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-white shadow-xs" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await sendBrowserNotification(
+                      'Bé Tí Tẹo · Nhắc nhẹ cho Mẹ 🌸',
+                      `Đừng quên uống đủ ${editWaterGoal || 8} ly nước và vitamin hôm nay cùng ${editBabyName || 'bé'} nhé!`
+                    );
+                    setNotifyFeedback(
+                      ok
+                        ? 'Đã gửi thông báo thử nghiệm thành công!'
+                        : 'Trình duyệt hiện chưa cấp quyền thông báo đẩy (nhưng lời nhắc trong app vẫn luôn hiển thị ở Tổng quan).'
+                    );
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#EFF7F3] text-[#3F7A61] text-[11px] font-bold cursor-pointer"
+                >
+                  Thử gửi thông báo
+                </button>
+                <span className="text-[10px] text-[#7A686E] self-center">
+                  Lời nhắc đang bật sẽ hiện cả ở màn hình Tổng quan.
+                </span>
+              </div>
+
+              {notifyFeedback && (
+                <p className="text-[11px] text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl">
+                  {notifyFeedback}
+                </p>
+              )}
+
+              {appSettings.reminders.enabled && (
+                <div className="space-y-2">
+                  {/* Medicine */}
+                  <div className="p-3 rounded-2xl bg-[#FAF6F4] border border-[#EFE0DC] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                        <Pill className="w-3.5 h-3.5 text-[#E87A90]" />
+                        Nhắc uống thuốc &amp; Vitamin
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={appSettings.reminders.medicine.enabled}
+                        onChange={(e) =>
+                          onUpdateAppSettings({
+                            ...appSettings,
+                            reminders: {
+                              ...appSettings.reminders,
+                              medicine: {
+                                ...appSettings.reminders.medicine,
+                                enabled: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[#E87A90] cursor-pointer"
+                      />
+                    </div>
+                    {appSettings.reminders.medicine.enabled && (
+                      <div className="flex items-center justify-between text-[11px] text-[#6E5C63]">
+                        <span>Giờ nhắc hằng ngày:</span>
+                        <input
+                          type="time"
+                          value={appSettings.reminders.medicine.time}
+                          onChange={(e) =>
+                            onUpdateAppSettings({
+                              ...appSettings,
+                              reminders: {
+                                ...appSettings.reminders,
+                                medicine: {
+                                  ...appSettings.reminders.medicine,
+                                  time: e.target.value,
+                                },
+                              },
+                            })
+                          }
+                          className="px-2 py-1 rounded-lg border border-[#EFE0DC] bg-white text-xs font-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Water */}
+                  <div className="p-3 rounded-2xl bg-[#FAF6F4] border border-[#EFE0DC] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                        <Droplets className="w-3.5 h-3.5 text-[#3A7499]" />
+                        Nhắc uống nước đều đặn
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={appSettings.reminders.water.enabled}
+                        onChange={(e) =>
+                          onUpdateAppSettings({
+                            ...appSettings,
+                            reminders: {
+                              ...appSettings.reminders,
+                              water: {
+                                ...appSettings.reminders.water,
+                                enabled: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[#7BAE9B] cursor-pointer"
+                      />
+                    </div>
+                    {appSettings.reminders.water.enabled && (
+                      <div className="grid grid-cols-3 gap-1.5 text-[11px] text-[#6E5C63]">
+                        <div>
+                          <span className="block text-[10px]">Mỗi (giờ)</span>
+                          <select
+                            value={appSettings.reminders.water.intervalHours}
+                            onChange={(e) =>
+                              onUpdateAppSettings({
+                                ...appSettings,
+                                reminders: {
+                                  ...appSettings.reminders,
+                                  water: {
+                                    ...appSettings.reminders.water,
+                                    intervalHours: Number(e.target.value),
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-2 py-1 rounded-lg border border-[#EFE0DC] bg-white text-xs"
+                          >
+                            <option value={1}>1 giờ</option>
+                            <option value={2}>2 giờ</option>
+                            <option value={3}>3 giờ</option>
+                          </select>
+                        </div>
+                        <div>
+                          <span className="block text-[10px]">Từ lúc</span>
+                          <input
+                            type="time"
+                            value={appSettings.reminders.water.startTime}
+                            onChange={(e) =>
+                              onUpdateAppSettings({
+                                ...appSettings,
+                                reminders: {
+                                  ...appSettings.reminders,
+                                  water: {
+                                    ...appSettings.reminders.water,
+                                    startTime: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-1.5 py-1 rounded-lg border border-[#EFE0DC] bg-white text-[11px] font-mono"
+                          />
+                        </div>
+                        <div>
+                          <span className="block text-[10px]">Đến lúc</span>
+                          <input
+                            type="time"
+                            value={appSettings.reminders.water.endTime}
+                            onChange={(e) =>
+                              onUpdateAppSettings({
+                                ...appSettings,
+                                reminders: {
+                                  ...appSettings.reminders,
+                                  water: {
+                                    ...appSettings.reminders.water,
+                                    endTime: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-1.5 py-1 rounded-lg border border-[#EFE0DC] bg-white text-[11px] font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Checkup */}
+                  <div className="p-3 rounded-2xl bg-[#FAF6F4] border border-[#EFE0DC] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                        <CalendarHeart className="w-3.5 h-3.5 text-[#D65D76]" />
+                        Nhắc lịch khám thai &amp; xét nghiệm
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={appSettings.reminders.checkup.enabled}
+                        onChange={(e) =>
+                          onUpdateAppSettings({
+                            ...appSettings,
+                            reminders: {
+                              ...appSettings.reminders,
+                              checkup: {
+                                ...appSettings.reminders.checkup,
+                                enabled: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[#E87A90] cursor-pointer"
+                      />
+                    </div>
+                    {appSettings.reminders.checkup.enabled && (
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E5C63]">
+                        <span>Nhắc trước lịch hẹn:</span>
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={appSettings.reminders.checkup.daysBefore}
+                            onChange={(e) =>
+                              onUpdateAppSettings({
+                                ...appSettings,
+                                reminders: {
+                                  ...appSettings.reminders,
+                                  checkup: {
+                                    ...appSettings.reminders.checkup,
+                                    daysBefore: Number(e.target.value),
+                                  },
+                                },
+                              })
+                            }
+                            className="px-2 py-1 rounded-lg border border-[#EFE0DC] bg-white text-xs"
+                          >
+                            <option value={1}>1 ngày</option>
+                            <option value={2}>2 ngày</option>
+                            <option value={3}>3 ngày</option>
+                            <option value={7}>7 ngày</option>
+                          </select>
+                          <input
+                            type="time"
+                            value={appSettings.reminders.checkup.time}
+                            onChange={(e) =>
+                              onUpdateAppSettings({
+                                ...appSettings,
+                                reminders: {
+                                  ...appSettings.reminders,
+                                  checkup: {
+                                    ...appSettings.reminders.checkup,
+                                    time: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="px-2 py-1 rounded-lg border border-[#EFE0DC] bg-white text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Health */}
+                  <div className="p-3 rounded-2xl bg-[#FAF6F4] border border-[#EFE0DC] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                        <HeartPulse className="w-3.5 h-3.5 text-[#7BAE9B]" />
+                        Nhắc kiểm tra sức khỏe &amp; Thai máy
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={appSettings.reminders.health.enabled}
+                        onChange={(e) =>
+                          onUpdateAppSettings({
+                            ...appSettings,
+                            reminders: {
+                              ...appSettings.reminders,
+                              health: {
+                                ...appSettings.reminders.health,
+                                enabled: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[#7BAE9B] cursor-pointer"
+                      />
+                    </div>
+                    {appSettings.reminders.health.enabled && (
+                      <div className="flex items-center justify-between text-[11px] text-[#6E5C63]">
+                        <span>Giờ nhắc buổi tối:</span>
+                        <input
+                          type="time"
+                          value={appSettings.reminders.health.time}
+                          onChange={(e) =>
+                            onUpdateAppSettings({
+                              ...appSettings,
+                              reminders: {
+                                ...appSettings.reminders,
+                                health: {
+                                  ...appSettings.reminders.health,
+                                  time: e.target.value,
+                                },
+                              },
+                            })
+                          }
+                          className="px-2 py-1 rounded-lg border border-[#EFE0DC] bg-white text-xs font-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </section>
 
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] space-y-2.5">

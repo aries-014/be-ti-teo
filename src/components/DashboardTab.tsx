@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BellRing,
   Calendar,
   Camera,
   CheckCircle2,
@@ -25,6 +26,10 @@ import type {
   PregnancyProfile,
   UltrasoundPhoto,
 } from '../types/pregnancy';
+import {
+  buildActiveReminderBanners,
+  GENDER_LABELS,
+} from '../utils/appPreferences';
 import { compressImageFile } from '../utils/imageUpload';
 import {
   computeGestationalInfo,
@@ -69,6 +74,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const guide = getGuideForWeek(previewWeek);
   const isCurrentWeek = previewWeek === info.week;
+  const genderInfo = GENDER_LABELS[profile.babyGender ?? 'unknown'];
+  const activeReminders = buildActiveReminderBanners(state);
+  const [dismissedReminders, setDismissedReminders] = useState(false);
 
   const weekPhotos = state.ultrasoundPhotos
     .filter((p) => p.week === previewWeek)
@@ -158,8 +166,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <h2 className="text-2xl font-bold text-[#3D3136] mt-0.5">
               Tuần {info.rawWeek} <span className="text-base font-semibold text-[#D65D76]">· {info.dayOfWeek} ngày</span>
             </h2>
-            <p className="text-xs text-[#6E5C63] mt-1">
-              Tam cá nguyệt {info.trimester} · Cùng <span className="font-bold text-[#D65D76]">{profile.babyNickname}</span>
+            <p className="text-xs text-[#6E5C63] mt-1 flex flex-wrap items-center gap-1.5">
+              <span>
+                Tam cá nguyệt {info.trimester} · Cùng{' '}
+                <span className="font-bold text-[#D65D76]">{profile.babyNickname}</span>
+              </span>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${genderInfo.badgeClass}`}>
+                {genderInfo.emoji} {genderInfo.vi}
+              </span>
             </p>
           </div>
           <div className="bg-white/85 backdrop-blur px-3 py-2 rounded-2xl text-right border border-white shadow-xs shrink-0">
@@ -185,6 +199,41 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Active App Reminders Banner */}
+      {!dismissedReminders && activeReminders.length > 0 && (
+        <section className="bg-[#FFF8F2] rounded-3xl p-3.5 border border-[#F5E1D0] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-[#9E521C] flex items-center gap-1.5">
+              <BellRing className="w-4 h-4 text-[#E87A90]" />
+              Lời nhắc hôm nay ({activeReminders.length})
+            </h3>
+            <button
+              type="button"
+              onClick={() => setDismissedReminders(true)}
+              className="text-[11px] font-semibold text-[#8A777D] hover:text-[#3D3136] cursor-pointer"
+            >
+              Ẩn
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {activeReminders.map((rem) => (
+              <div
+                key={rem.id}
+                className="bg-white rounded-2xl px-3 py-2 border border-[#F3E4E0] flex items-start justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#3D3136]">{rem.title}</p>
+                  <p className="text-[11px] text-[#6E5C63]">{rem.message}</p>
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#C84E68] shrink-0">
+                  {rem.timeLabel}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Baby Growth & Fruit Comparison Card */}
       <section className="bg-white rounded-3xl p-5 border border-[#F3E4E0] shadow-xs">

@@ -16,6 +16,7 @@ import { HealthTab } from './components/HealthTab';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ScheduleTab } from './components/ScheduleTab';
 import type {
+  AppSettings,
   BellyGrowthRecord,
   ChecklistItem,
   ContractionRecord,
@@ -31,6 +32,7 @@ import type {
   SupplementItem,
   UltrasoundPhoto,
 } from './types/pregnancy';
+import { THEME_OPTIONS, UI_COPY } from './utils/appPreferences';
 import { buildFamilySnapshot, parseShareHash } from './utils/familyShare';
 import {
   parseRoomHash,
@@ -42,6 +44,7 @@ import { formatLocalDate } from './utils/pregnancyCalc';
 import {
   createDemoState,
   createInitialState,
+  DEFAULT_APP_SETTINGS,
   loadAppState,
   saveAppState,
 } from './utils/storage';
@@ -73,6 +76,19 @@ export function App() {
   useEffect(() => {
     saveAppState(state);
   }, [state]);
+
+  const activeAppSettings = state.appSettings ?? DEFAULT_APP_SETTINGS;
+  const uiCopy = UI_COPY[activeAppSettings.language];
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', activeAppSettings.theme);
+    const metaTheme = THEME_OPTIONS.find((t) => t.id === activeAppSettings.theme);
+    const metaEl = document.querySelector('meta[name="theme-color"]');
+    if (metaEl && metaTheme) {
+      metaEl.setAttribute('content', metaTheme.metaThemeColor);
+    }
+  }, [activeAppSettings.theme]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -475,6 +491,10 @@ export function App() {
     });
   };
 
+  const handleUpdateAppSettings = (appSettings: AppSettings) => {
+    setState((prev) => ({ ...prev, appSettings }));
+  };
+
   return (
     <div className="min-h-screen bg-[#F7ECE6] flex justify-center">
       <div className="w-full max-w-md min-h-screen bg-[#FFFBF7] flex flex-col shadow-xl shadow-[#E87A90]/10 relative">
@@ -485,7 +505,9 @@ export function App() {
             <div>
               <h1 className="text-base font-bold text-[#3D3136] leading-tight">Bé Tí Tẹo</h1>
               <p className="text-[11px] text-[#8A777D] leading-tight">
-                Chăm sóc thai kỳ cùng {profile.babyNickname}
+                {activeAppSettings.language === 'en'
+                  ? `Pregnancy care with ${profile.babyNickname}`
+                  : `Chăm sóc thai kỳ cùng ${profile.babyNickname}`}
               </p>
             </div>
           </div>
@@ -494,7 +516,7 @@ export function App() {
             onClick={() => setEditingProfile(true)}
             className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FCE2E8] transition cursor-pointer"
           >
-            Hồ sơ
+            {activeAppSettings.language === 'en' ? 'Profile' : 'Hồ sơ'}
           </button>
         </header>
 
@@ -573,9 +595,12 @@ export function App() {
             <HandbookTab
               state={state}
               profile={profile}
+              appSettings={activeAppSettings}
               onToggleChecklist={handleToggleChecklist}
               onAddChecklistItem={handleAddChecklistItem}
               onDeleteChecklistItem={handleDeleteChecklistItem}
+              onUpdateProfile={handleSaveProfile}
+              onUpdateAppSettings={handleUpdateAppSettings}
               onEditProfile={() => setEditingProfile(true)}
               onImportState={(next) => setState(next)}
               onLoadDemo={handleLoadDemo}
@@ -601,7 +626,9 @@ export function App() {
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
-                <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">{item.label}</span>
+                <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
+                  {uiCopy.nav[item.id]}
+                </span>
               </button>
             );
           })}
