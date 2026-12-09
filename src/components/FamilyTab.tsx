@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check,
   Copy,
+  Crown,
   Eye,
   KeyRound,
   Link2,
@@ -14,6 +15,8 @@ import {
   RefreshCw,
   Send,
   Share2,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   UserPlus,
   Users,
@@ -26,6 +29,7 @@ import type {
   FamilySharedSnapshot,
   FamilyShareSettings,
   PregnancyAppState,
+  PremiumPackageState,
 } from '../types/pregnancy';
 import {
   buildShareUrl,
@@ -42,10 +46,14 @@ import {
   normalizeRoomCode,
   publishMomRoom,
   sendFamilyMessage,
+  verifyPreActivationCode,
 } from '../utils/firebaseSync';
+import { useAppLanguage } from '../utils/i18n';
 
 interface FamilyTabProps {
   state: PregnancyAppState;
+  isPremium: boolean;
+  onActivatePremium: (pkg: PremiumPackageState) => void;
   onAddMember: (member: FamilyMember) => void;
   onDeleteMember: (id: string) => void;
   onUpdateShareSettings: (settings: FamilyShareSettings) => void;
@@ -64,6 +72,8 @@ const MOM_QUICK_CHIPS = [
 
 export const FamilyTab: React.FC<FamilyTabProps> = ({
   state,
+  isPremium,
+  onActivatePremium,
   onAddMember,
   onDeleteMember,
   onUpdateShareSettings,
@@ -71,6 +81,12 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
   onSyncMembersFromRoom,
   onPreviewSharedView,
 }) => {
+  const { tr } = useAppLanguage();
+  const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'lifetime'>('lifetime');
+  const [preCodeInput, setPreCodeInput] = useState('');
+  const [activatingPre, setActivatingPre] = useState(false);
+  const [preError, setPreError] = useState('');
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [memberName, setMemberName] = useState('');
   const [memberRole, setMemberRole] = useState<FamilyRole>('Bố của bé');
@@ -281,18 +297,214 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
     });
   };
 
+  const handleActivatePreCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!preCodeInput.trim()) {
+      setPreError(
+        tr(
+          'Vui lòng nhập Mã kích hoạt Gói Pre sau khi đăng ký mua gói.',
+          'Please enter your Premium activation code after purchase.'
+        )
+      );
+      return;
+    }
+    setActivatingPre(true);
+    setPreError('');
+    try {
+      const verified = await verifyPreActivationCode(preCodeInput);
+      onActivatePremium({
+        isPremium: true,
+        planType: verified.planType,
+        activationCode: verified.code,
+        activatedAt: new Date().toISOString(),
+      });
+      setPreCodeInput('');
+    } catch (err) {
+      setPreError(
+        err instanceof Error
+          ? err.message
+          : tr(
+              'Không kiểm tra được mã kích hoạt. Vui lòng kiểm tra kết nối mạng.',
+              'Unable to verify activation code. Please check your connection.'
+            )
+      );
+    } finally {
+      setActivatingPre(false);
+    }
+  };
+
+  if (!isPremium) {
+    return (
+      <div className="space-y-4 pb-4">
+        <section className="rounded-3xl bg-gradient-to-br from-[#FDE8ED] via-[#FFF4EE] to-[#FFF8E6] p-5 border border-[#F3D5BD] shadow-xs space-y-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B] text-white text-[11px] font-extrabold">
+            <Crown className="w-3.5 h-3.5" />
+            {tr('TÍNH NĂNG GÓI PRE', 'PREMIUM FEATURE')}
+          </div>
+          <h2 className="text-lg font-bold text-[#3D3136]">
+            {tr(
+              'Gia đình cùng đồng hành (Gói Pre)',
+              'Family Companion Room (Premium)'
+            )}
+          </h2>
+          <p className="text-xs text-[#5D4B52] leading-relaxed">
+            {tr(
+              'Mục Gia đình là tính năng cao cấp dành cho thành viên đã mua Gói Pre — giúp Mẹ, Bố và Ông Bà theo dõi thai kỳ trực tuyến qua 4G/Wi-Fi từ xa.',
+              'The Family module is available with a Premium plan — connecting Mom, Dad, and grandparents in real time over 4G or Wi-Fi.'
+            )}
+          </p>
+
+          <ul className="space-y-2 pt-1 text-xs text-[#4F4046]">
+            {[
+              tr(
+                'Tạo Phòng Gia Đình trực tuyến dùng qua 4G/Wi-Fi mọi lúc mọi nơi',
+                'Create a live Family Room synced over 4G/Wi-Fi anywhere'
+              ),
+              tr(
+                'Tự động đồng bộ Thành viên gia đình giữa điện thoại Mẹ, Bố và Ông Bà',
+                'Auto-sync family member list across Mom, Dad, and grandparents'
+              ),
+              tr(
+                'Trò chuyện & gửi lời động viên 2 chiều trực tiếp trong app',
+                'Two-way family messaging and quick encouragement notes'
+              ),
+              tr(
+                'Tự động cập nhật tuần thai, sức khỏe, lịch khám & giỏ đồ đi sinh theo quyền riêng tư',
+                'Live updates for pregnancy progress, health logs, checkups & hospital bag'
+              ),
+            ].map((feat) => (
+              <li key={feat} className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-[#3F7A61] shrink-0 mt-0.5" />
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Plans */}
+        <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
+          <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#F59E0B]" />
+            {tr('Chọn Gói Pre phù hợp', 'Choose your Premium Plan')}
+          </h3>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSelectedPlan('monthly')}
+              className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                selectedPlan === 'monthly'
+                  ? 'bg-[#FDF0F3] border-[#E87A90] ring-1 ring-[#E87A90]'
+                  : 'bg-[#FFFBF8] border-[#EFE0DC]'
+              }`}
+            >
+              <p className="text-[11px] font-bold text-[#6E5C63]">
+                {tr('Gói Tháng', 'Monthly')}
+              </p>
+              <p className="text-base font-extrabold text-[#3D3136] mt-0.5">
+                {tr('49.000đ', '$1.99')}
+                <span className="text-[10px] font-semibold text-[#8A777D]">
+                  {tr('/tháng', '/mo')}
+                </span>
+              </p>
+              <p className="text-[10px] text-[#7A686E] mt-1">
+                {tr('Linh hoạt từng tháng', 'Flexible monthly access')}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedPlan('lifetime')}
+              className={`p-3 rounded-2xl border text-left transition cursor-pointer relative ${
+                selectedPlan === 'lifetime'
+                  ? 'bg-[#FFF8EB] border-[#F59E0B] ring-1 ring-[#F59E0B]'
+                  : 'bg-[#FFFBF8] border-[#EFE0DC]'
+              }`}
+            >
+              <span className="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-[#F59E0B] text-white text-[9px] font-extrabold">
+                {tr('Tiết kiệm 55%', 'Best value')}
+              </span>
+              <p className="text-[11px] font-bold text-[#9E521C]">
+                {tr('Trọn Thai Kỳ', 'Full Pregnancy')}
+              </p>
+              <p className="text-base font-extrabold text-[#3D3136] mt-0.5">
+                {tr('199.000đ', '$7.99')}
+                <span className="text-[10px] font-semibold text-[#8A777D]">
+                  {tr('/trọn gói', '/lifetime')}
+                </span>
+              </p>
+              <p className="text-[10px] text-[#7A686E] mt-1">
+                {tr('Dùng suốt thai kỳ & hậu sản', 'Full pregnancy & postpartum')}
+              </p>
+            </button>
+          </div>
+
+          <div className="bg-[#FAF6F4] rounded-2xl p-3 border border-[#EFE0DC] text-xs text-[#5D4B52] space-y-1">
+            <p className="font-bold text-[#3D3136] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#7BAE9B]" />
+              {tr('Cách mua & mở khóa Gói Pre:', 'How to purchase & unlock Premium:')}
+            </p>
+            <p className="text-[11px] leading-relaxed">
+              {tr(
+                'Sau khi thanh toán gói đã chọn, hệ thống/quản trị viên sẽ cấp cho bạn 01 Mã kích hoạt Gói Pre. Nhập mã bên dưới để mở khóa vĩnh viễn trên thiết bị này (người thân tham gia phòng qua link mời không cần mua lại).',
+                'After completing payment for your selected plan, enter the issued Premium Activation Code below to unlock the Family module immediately (invited relatives join for free).'
+              )}
+            </p>
+          </div>
+
+          <form onSubmit={handleActivatePreCode} className="space-y-2.5">
+            <label className="block text-xs font-bold text-[#3D3136]">
+              {tr('Nhập Mã kích hoạt Gói Pre', 'Enter Premium Activation Code')}
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={preCodeInput}
+                onChange={(e) => setPreCodeInput(e.target.value.toUpperCase())}
+                placeholder={tr('VD: BETITEO-PRE-01', 'e.g. BETITEO-PRE-01')}
+                className="flex-1 px-3 py-2.5 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-mono font-bold uppercase focus:outline-none focus:border-[#F59E0B]"
+              />
+              <button
+                type="submit"
+                disabled={activatingPre}
+                className="px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                {activatingPre ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <KeyRound className="w-3.5 h-3.5" />
+                )}
+                {tr('Kích hoạt', 'Unlock')}
+              </button>
+            </div>
+            {preError && (
+              <p className="text-xs text-[#C94A4A] bg-[#FDECEC] px-3 py-2 rounded-xl">{preError}</p>
+            )}
+          </form>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 pb-4">
       {/* Hero Banner */}
       <section className="rounded-3xl bg-gradient-to-br from-[#FDE8ED] via-[#FFF4EE] to-[#EAF5F0] p-4 border border-[#F5D8E0]">
         <div className="flex items-start justify-between gap-3">
           <div>
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFF3CD] text-[#9E521C] text-[10px] font-extrabold mb-1.5">
+              <Crown className="w-3 h-3" />
+              {tr('Gói Pre đã kích hoạt', 'Premium Unlocked')}
+            </div>
             <h2 className="text-base font-bold text-[#3D3136] flex items-center gap-1.5">
               <Users className="w-4 h-4 text-[#D65D76]" />
-              Gia đình cùng theo dõi
+              {tr('Gia đình cùng theo dõi', 'Family Sharing & Live Room')}
             </h2>
             <p className="text-xs text-[#6E5C63] mt-1 leading-relaxed">
-              Đồng bộ thành viên gia đình, tuần thai và nhắn tin trao đổi 2 chiều giữa điện thoại của Mẹ, Bố và Ông Bà.
+              {tr(
+                'Đồng bộ thành viên gia đình, tuần thai và nhắn tin trao đổi 2 chiều giữa điện thoại của Mẹ, Bố và Ông Bà.',
+                'Sync family members, pregnancy progress, and two-way chat across Mom, Dad, and grandparents.'
+              )}
             </p>
           </div>
         </div>

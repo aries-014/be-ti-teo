@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CalendarHeart,
+  Crown,
   Footprints,
   HeartPulse,
   Home,
+  Settings,
   Users,
 } from 'lucide-react';
 import { BabyTrackerTab } from './components/BabyTrackerTab';
@@ -28,11 +30,13 @@ import type {
   KickSession,
   PregnancyAppState,
   PregnancyProfile,
+  PremiumPackageState,
   PrenatalMilestone,
   SupplementItem,
   UltrasoundPhoto,
 } from './types/pregnancy';
 import { THEME_OPTIONS, UI_COPY } from './utils/appPreferences';
+import { LanguageProvider } from './utils/i18n';
 import { buildFamilySnapshot, parseShareHash } from './utils/familyShare';
 import {
   parseRoomHash,
@@ -63,6 +67,7 @@ const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ classNa
 export function App() {
   const [state, setState] = useState<PregnancyAppState>(() => loadAppState());
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [requestedHandbookTab, setRequestedHandbookTab] = useState<'settings' | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
   const [sharedFromUrl, setSharedFromUrl] = useState<FamilySharedSnapshot | null>(() =>
     typeof window !== 'undefined' ? parseShareHash(window.location.hash) : null
@@ -79,6 +84,10 @@ export function App() {
 
   const activeAppSettings = state.appSettings ?? DEFAULT_APP_SETTINGS;
   const uiCopy = UI_COPY[activeAppSettings.language];
+  const isPremium = Boolean(state.premiumPackage?.isPremium);
+  const wrapLang = (node: React.ReactNode) => (
+    <LanguageProvider language={activeAppSettings.language}>{node}</LanguageProvider>
+  );
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -137,7 +146,7 @@ export function App() {
   };
 
   if (sharedFromUrl) {
-    return (
+    return wrapLang(
       <FamilySharedView
         snapshot={sharedFromUrl}
         onExit={() => {
@@ -149,7 +158,7 @@ export function App() {
   }
 
   if (previewSnapshot) {
-    return (
+    return wrapLang(
       <FamilySharedView
         snapshot={previewSnapshot}
         isPreview
@@ -181,7 +190,7 @@ export function App() {
     state.joinedFamilySession &&
     (!pendingRoomCode || pendingRoomCode === state.joinedFamilySession.roomCode)
   ) {
-    return (
+    return wrapLang(
       <FamilySharedView
         roomCode={state.joinedFamilySession.roomCode}
         joinedSession={state.joinedFamilySession}
@@ -192,7 +201,7 @@ export function App() {
 
   // User clicked #room= invite link and hasn't joined that room as Mom or relative yet
   if (pendingRoomCode && pendingRoomCode !== state.familyRoomCode) {
-    return (
+    return wrapLang(
       <OnboardingModal
         initialProfile={null}
         initialMode="family"
@@ -238,7 +247,7 @@ export function App() {
   };
 
   if (!state.profile || editingProfile) {
-    return (
+    return wrapLang(
       <OnboardingModal
         initialProfile={editingProfile ? state.profile : null}
         onSave={handleSaveProfile}
@@ -495,29 +504,46 @@ export function App() {
     setState((prev) => ({ ...prev, appSettings }));
   };
 
-  return (
+  const handleActivatePremium = (premiumPackage: PremiumPackageState) => {
+    setState((prev) => ({ ...prev, premiumPackage }));
+  };
+
+  return wrapLang(
     <div className="min-h-screen bg-[#F7ECE6] flex justify-center">
       <div className="w-full max-w-md min-h-screen bg-[#FFFBF7] flex flex-col shadow-xl shadow-[#E87A90]/10 relative">
         {/* Top App Header */}
-        <header className="sticky top-0 z-20 bg-[#FFFBF7]/90 backdrop-blur-md border-b border-[#F3E4E0] px-4 py-3 safe-pt flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src="./icon.svg" alt="Bé Tí Tẹo" className="w-8 h-8 rounded-xl shadow-xs" />
-            <div>
-              <h1 className="text-base font-bold text-[#3D3136] leading-tight">Bé Tí Tẹo</h1>
-              <p className="text-[11px] text-[#8A777D] leading-tight">
+        <header className="sticky top-0 z-20 bg-[#FFFBF7]/90 backdrop-blur-md border-b border-[#F3E4E0] px-4 py-3 safe-pt flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="./icon.svg" alt="Bé Tí Tẹo" className="w-8 h-8 rounded-xl shadow-xs shrink-0" />
+            <div className="min-w-0">
+              <h1 className="text-base font-bold text-[#3D3136] leading-tight truncate">Bé Tí Tẹo</h1>
+              <p className="text-[11px] text-[#8A777D] leading-tight truncate">
                 {activeAppSettings.language === 'en'
                   ? `Pregnancy care with ${profile.babyNickname}`
                   : `Chăm sóc thai kỳ cùng ${profile.babyNickname}`}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setEditingProfile(true)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FCE2E8] transition cursor-pointer"
-          >
-            {activeAppSettings.language === 'en' ? 'Profile' : 'Hồ sơ'}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setEditingProfile(true)}
+              className="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FCE2E8] transition cursor-pointer"
+            >
+              {activeAppSettings.language === 'en' ? 'Profile' : 'Hồ sơ'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('handbook');
+                setRequestedHandbookTab('settings');
+              }}
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full bg-[#EFF7F3] text-[#3F7A61] hover:bg-[#E1EFE8] transition cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span>{activeAppSettings.language === 'en' ? 'Settings' : 'Cài đặt'}</span>
+            </button>
+          </div>
         </header>
 
         {/* Scrollable Content */}
@@ -582,6 +608,8 @@ export function App() {
           {activeTab === 'family' && (
             <FamilyTab
               state={state}
+              isPremium={isPremium}
+              onActivatePremium={handleActivatePremium}
               onAddMember={handleAddFamilyMember}
               onDeleteMember={handleDeleteFamilyMember}
               onUpdateShareSettings={handleUpdateShareSettings}
@@ -596,11 +624,14 @@ export function App() {
               state={state}
               profile={profile}
               appSettings={activeAppSettings}
+              requestedSubTab={requestedHandbookTab}
+              onConsumeRequestedSubTab={() => setRequestedHandbookTab(null)}
               onToggleChecklist={handleToggleChecklist}
               onAddChecklistItem={handleAddChecklistItem}
               onDeleteChecklistItem={handleDeleteChecklistItem}
               onUpdateProfile={handleSaveProfile}
               onUpdateAppSettings={handleUpdateAppSettings}
+              onActivatePremium={handleActivatePremium}
               onEditProfile={() => setEditingProfile(true)}
               onImportState={(next) => setState(next)}
               onLoadDemo={handleLoadDemo}
@@ -619,12 +650,18 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1.5 px-1.5 rounded-2xl transition cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center py-1.5 px-1.5 rounded-2xl transition cursor-pointer ${
                   active
                     ? 'text-[#D65D76] bg-[#FDF0F3]'
                     : 'text-[#8A777D] hover:text-[#5D4B52]'
                 }`}
               >
+                {item.id === 'family' && !isPremium && (
+                  <span className="absolute -top-0.5 right-0 inline-flex items-center gap-0.5 px-1 py-px rounded-full bg-[#F59E0B] text-white text-[8px] font-extrabold leading-none">
+                    <Crown className="w-2 h-2" />
+                    PRE
+                  </span>
+                )}
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
                 <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
                   {uiCopy.nav[item.id]}

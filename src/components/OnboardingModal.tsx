@@ -8,6 +8,7 @@ import type {
   PregnancyProfile,
 } from '../types/pregnancy';
 import { GENDER_LABELS } from '../utils/appPreferences';
+import { useAppLanguage } from '../utils/i18n';
 import { joinFamilyRoom, normalizeRoomCode } from '../utils/firebaseSync';
 import { addDays, formatLocalDate } from '../utils/pregnancyCalc';
 
@@ -32,6 +33,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onJoinFamilyRoom,
   onCancel,
 }) => {
+  const { lang, tr } = useAppLanguage();
   const defaultEdd = formatLocalDate(addDays(new Date(), 120));
 
   const [mode, setMode] = useState<'mom' | 'family'>(
@@ -142,15 +144,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           />
           <h1 className="text-2xl font-bold text-[#3D3136]">
             {initialProfile
-              ? 'Cập nhật hồ sơ thai kỳ'
+              ? tr('Cập nhật hồ sơ thai kỳ', 'Update Pregnancy Profile')
               : mode === 'family'
-                ? 'Tham gia Phòng Gia Đình'
-                : 'Chào mừng đến với Bé Tí Tẹo'}
+                ? tr('Tham gia Phòng Gia Đình', 'Join Family Room')
+                : tr('Chào mừng đến với Bé Tí Tẹo', 'Welcome to Bé Tí Tẹo')}
           </h1>
           <p className="text-sm text-[#6E5C63] mt-1">
             {mode === 'family'
-              ? 'Theo dõi hành trình của Mẹ & Bé và nhắn tin trao đổi cùng gia đình'
-              : 'Đồng hành dịu dàng cùng mẹ suốt 40 tuần thai kỳ khỏe mạnh'}
+              ? tr(
+                  'Theo dõi hành trình của Mẹ & Bé và nhắn tin trao đổi cùng gia đình',
+                  "Follow Mom & Baby's journey and chat together as a family"
+                )
+              : tr(
+                  'Đồng hành dịu dàng cùng mẹ suốt 40 tuần thai kỳ khỏe mạnh',
+                  'Gentle pregnancy care companion across all 40 weeks'
+                )}
           </p>
 
           {!initialProfile && onJoinFamilyRoom && (
@@ -167,7 +175,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     : 'text-[#6E5C63] hover:text-[#3D3136]'
                 }`}
               >
-                Mẹ bầu dùng app
+                {tr('Mẹ bầu dùng app', "I'm Mom")}
               </button>
               <button
                 type="button"
@@ -182,7 +190,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
-                Người thân (Bố/Ông Bà)
+                {tr('Người thân (Bố/Ông Bà)', 'Family Member')}
               </button>
             </div>
           )}
@@ -312,7 +320,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     }`}
                   >
                     <span>{info.emoji}</span>
-                    <span>{info.vi}</span>
+                    <span>{lang === 'en' ? info.en : info.vi}</span>
                   </button>
                 );
               })}

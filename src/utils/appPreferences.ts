@@ -280,7 +280,7 @@ export const UI_COPY = {
       benefits: 'Quyền lợi',
       hospitals: 'Gói viện',
       bag: 'Giỏ đi sinh',
-      settings: 'Hồ sơ',
+      settings: 'Cài đặt',
     },
   },
   en: {

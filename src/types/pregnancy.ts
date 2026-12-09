@@ -226,6 +226,13 @@ export interface AppSettings {
   reminders: AppRemindersSettings;
 }
 
+export interface PremiumPackageState {
+  isPremium: boolean;
+  planType?: 'monthly' | 'lifetime' | 'activation_code';
+  activatedAt?: string;
+  activationCode?: string;
+}
+
 export interface PregnancyAppState {
   profile: PregnancyProfile | null;
   healthLogs: HealthLog[];
@@ -245,4 +252,5 @@ export interface PregnancyAppState {
   familyRoomCode?: string;
   joinedFamilySession?: JoinedFamilySession | null;
   appSettings?: AppSettings;
+  premiumPackage?: PremiumPackageState;
 }

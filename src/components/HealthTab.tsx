@@ -26,6 +26,7 @@ import {
   formatLocalDate,
   getWeightGainRecommendation,
 } from '../utils/pregnancyCalc';
+import { useAppLanguage } from '../utils/i18n';
 
 interface HealthTabProps {
   profile: PregnancyProfile;
@@ -48,6 +49,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
   onAddLog,
   onDeleteLog,
 }) => {
+  const { tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'logs' | 'guidelines'>('logs');
   const [showForm, setShowForm] = useState(false);
   const [date, setDate] = useState(formatLocalDate(new Date()));
@@ -154,7 +156,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
             subTab === 'logs' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <Activity className="w-4 h-4" /> Nhật ký & Biểu đồ
+          <Activity className="w-4 h-4" /> {tr('Nhật ký & Biểu đồ', 'Logs & Charts')}
         </button>
         <button
           type="button"
@@ -163,7 +165,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
             subTab === 'guidelines' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <BookOpenCheck className="w-4 h-4" /> Lưu ý WHO & Bộ Y tế
+          <BookOpenCheck className="w-4 h-4" /> {tr('Lưu ý WHO & Bộ Y tế', 'WHO & MoH Guidelines')}
         </button>
       </div>
 
@@ -202,9 +204,12 @@ export const HealthTab: React.FC<HealthTabProps> = ({
           {/* Header + Add CTA */}
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-[#3D3136]">Nhật ký sức khỏe mẹ</h2>
+              <h2 className="text-lg font-bold text-[#3D3136]">
+                {tr('Nhật ký sức khỏe mẹ', "Mom's Health Log")}
+              </h2>
               <p className="text-xs text-[#7A686E]">
-                BMI gốc: {weightRec.bmi} ({weightRec.categoryLabel}) · Khuyến nghị tăng {weightRec.minTotalKg}–{weightRec.maxTotalKg} kg
+                {tr('BMI gốc:', 'Baseline BMI:')} {weightRec.bmi} ({weightRec.categoryLabel}) ·{' '}
+                {tr('Khuyến nghị tăng', 'Target gain')} {weightRec.minTotalKg}–{weightRec.maxTotalKg} kg
               </p>
             </div>
             <button
@@ -213,7 +218,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold shadow-sm cursor-pointer transition"
             >
               <Plus className="w-4 h-4" />
-              {showForm ? 'Đóng' : 'Ghi chỉ số'}
+              {showForm ? tr('Đóng', 'Close') : tr('Ghi chỉ số', 'Log Vitals')}
             </button>
           </div>
 

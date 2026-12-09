@@ -22,6 +22,7 @@ import {
   formatDisplayDateVi,
   formatLocalDate,
 } from '../utils/pregnancyCalc';
+import { useAppLanguage } from '../utils/i18n';
 
 interface ScheduleTabProps {
   profile: PregnancyProfile;
@@ -50,6 +51,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   onAddSupplement,
   onDeleteSupplement,
 }) => {
+  const { tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'milestones' | 'supplements'>('milestones');
   const [phaseFilter, setPhaseFilter] = useState<'all' | MilestonePhase>('all');
   const [showAddMilestone, setShowAddMilestone] = useState(false);
@@ -132,7 +134,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             subTab === 'milestones' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <CalendarCheck2 className="w-4 h-4" /> Lịch khám ({completedCount}/{milestones.length})
+          <CalendarCheck2 className="w-4 h-4" /> {tr('Lịch khám', 'Checkups')} ({completedCount}/{milestones.length})
         </button>
         <button
           type="button"
@@ -141,7 +143,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             subTab === 'supplements' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
-          <Pill className="w-4 h-4" /> Vitamin ({checkedToday.length}/{supplements.length})
+          <Pill className="w-4 h-4" /> {tr('Vitamin', 'Vitamins')} ({checkedToday.length}/{supplements.length})
         </button>
       </div>
 
@@ -149,14 +151,16 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[#7A686E]">
-              Đầy đủ mốc khám & xét nghiệm <span className="font-bold">Trước · Trong · Sau</span> sinh.
+              {tr('Đầy đủ mốc khám & xét nghiệm', 'Milestones & tests:')}{' '}
+              <span className="font-bold">{tr('Trước · Trong · Sau', 'Pre · During · Post')}</span>{' '}
+              {tr('sinh.', 'birth.')}
             </p>
             <button
               type="button"
               onClick={() => setShowAddMilestone((v) => !v)}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#E87A90] text-white text-xs font-bold shrink-0 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm lịch
+              <Plus className="w-3.5 h-3.5" /> {tr('Thêm lịch', 'Add')}
             </button>
           </div>
 

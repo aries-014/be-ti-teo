@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Circle,
   Copy,
+  Crown,
   Download,
   Droplets,
   ExternalLink,
@@ -59,7 +60,8 @@ import {
   THEME_OPTIONS,
   UI_COPY,
 } from '../utils/appPreferences';
-import { fetchLiveHospitalRates } from '../utils/firebaseSync';
+import { fetchLiveHospitalRates, verifyPreActivationCode } from '../utils/firebaseSync';
+import { useAppLanguage } from '../utils/i18n';
 import type {
   AppSettings,
   BabyGender,
@@ -67,17 +69,21 @@ import type {
   DateInputMode,
   PregnancyAppState,
   PregnancyProfile,
+  PremiumPackageState,
 } from '../types/pregnancy';
 
 interface HandbookTabProps {
   state: PregnancyAppState;
   profile: PregnancyProfile;
   appSettings: AppSettings;
+  requestedSubTab?: 'settings' | null;
+  onConsumeRequestedSubTab?: () => void;
   onToggleChecklist: (id: string) => void;
   onAddChecklistItem: (item: ChecklistItem) => void;
   onDeleteChecklistItem: (id: string) => void;
   onUpdateProfile: (next: PregnancyProfile) => void;
   onUpdateAppSettings: (next: AppSettings) => void;
+  onActivatePremium: (next: PremiumPackageState) => void;
   onEditProfile: () => void;
   onImportState: (next: PregnancyAppState) => void;
   onLoadDemo: () => void;
@@ -95,17 +101,28 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   state,
   profile,
   appSettings,
+  requestedSubTab,
+  onConsumeRequestedSubTab,
   onToggleChecklist,
   onAddChecklistItem,
   onDeleteChecklistItem,
   onUpdateProfile,
   onUpdateAppSettings,
+  onActivatePremium,
   onEditProfile,
   onImportState,
   onLoadDemo,
   onResetAll,
 }) => {
+  const { tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'nutrition' | 'benefits' | 'hospitals' | 'bag' | 'settings'>('nutrition');
+
+  useEffect(() => {
+    if (requestedSubTab === 'settings') {
+      setSubTab('settings');
+      onConsumeRequestedSubTab?.();
+    }
+  }, [requestedSubTab, onConsumeRequestedSubTab]);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | FoodCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'recommended' | 'limit' | 'avoid'>('all');
@@ -130,6 +147,9 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [editWaterGoal, setEditWaterGoal] = useState(String(profile.dailyWaterGoalCups));
   const [profileSaveMsg, setProfileSaveMsg] = useState('');
   const [notifyFeedback, setNotifyFeedback] = useState('');
+  const [settingsPreCode, setSettingsPreCode] = useState('');
+  const [settingsPreMsg, setSettingsPreMsg] = useState('');
+  const [checkingSettingsPre, setCheckingSettingsPre] = useState(false);
 
   useEffect(() => {
     setEditBabyName(profile.babyNickname);
@@ -389,9 +409,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <div className="space-y-3">
           <div className="bg-gradient-to-r from-[#FDF0F3] to-[#EFF7F3] rounded-2xl px-3.5 py-2.5 border border-[#F3E4E0] flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-bold text-[#3D3136]">Thư viện thực phẩm mẹ bầu</h3>
+              <h3 className="text-xs font-bold text-[#3D3136]">
+                {tr('Thư viện thực phẩm mẹ bầu', 'Pregnancy Nutrition Library')}
+              </h3>
               <p className="text-[11px] text-[#6E5C63]">
-                Hoa quả · Rau củ · Nấm · Thịt cá · Sữa & Đồ uống ({NUTRITION_GUIDE.length} mục)
+                {tr(
+                  `Hoa quả · Rau củ · Nấm · Thịt cá · Sữa & Đồ uống (${NUTRITION_GUIDE.length} mục)`,
+                  `Fruits · Veggies · Mushrooms · Meat & Fish · Dairy (${NUTRITION_GUIDE.length} items)`
+                )}
               </p>
             </div>
           </div>
@@ -402,7 +427,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm hoa quả, rau củ Việt Nam, nấm, thịt cá, chất dinh dưỡng..."
+              placeholder={tr(
+                'Tìm hoa quả, rau củ Việt Nam, nấm, thịt cá, chất dinh dưỡng...',
+                'Search fruits, veggies, mushrooms, meat, nutrients...'
+              )}
               className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs focus:outline-none focus:border-[#E87A90]"
             />
           </div>
@@ -418,7 +446,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
               }`}
             >
-              Tất cả nhóm ({NUTRITION_GUIDE.length})
+              {tr('Tất cả nhóm', 'All groups')} ({NUTRITION_GUIDE.length})
             </button>
             {FOOD_CATEGORIES.map((cat) => {
               const count = NUTRITION_GUIDE.filter((n) => n.category === cat).length;
@@ -528,10 +556,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <div className="bg-gradient-to-r from-[#FDF0F3] via-[#FFF6F1] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0]">
             <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#D65D76]" />
-              Quyền lợi bảo hiểm &amp; vắc-xin mẹ bầu
+              {tr('Quyền lợi bảo hiểm & vắc-xin mẹ bầu', 'Maternity Insurance & Vaccines')}
             </h3>
             <p className="text-xs text-[#6E5C63] mt-1 leading-relaxed">
-              Tổng hợp đầy đủ các loại bảo hiểm cần đóng (BHYT, BHXH cho Mẹ &amp; Bố, BH thai sản thương mại) và lịch tiêm vắc-xin bảo vệ hai mẹ con.
+              {tr(
+                'Tổng hợp đầy đủ các loại bảo hiểm cần đóng (BHYT, BHXH cho Mẹ & Bố, BH thai sản thương mại) và lịch tiêm vắc-xin bảo vệ hai mẹ con.',
+                'Summary of social & health insurance requirements (Mom & Dad) plus recommended pregnancy vaccines.'
+              )}
             </p>
             <button
               type="button"
@@ -539,7 +570,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#F2D5DD] text-[#C84E68] text-xs font-bold cursor-pointer hover:bg-[#FDF0F3]"
             >
               <Hospital className="w-3.5 h-3.5" />
-              Xem {HOSPITAL_MATERNITY_PACKAGES.length} gói thai sản bệnh viện Bắc – Trung – Nam
+              {tr(
+                `Xem ${HOSPITAL_MATERNITY_PACKAGES.length} gói thai sản bệnh viện Bắc – Trung – Nam`,
+                `Browse ${HOSPITAL_MATERNITY_PACKAGES.length} hospital maternity packages nationwide`
+              )}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -550,7 +584,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               type="text"
               value={benefitsSearch}
               onChange={(e) => setBenefitsSearch(e.target.value)}
-              placeholder="Tìm BHYT, BHXH, 270 ngày, Uốn ván, Tdap, RSV, Cúm..."
+              placeholder={tr(
+                'Tìm BHYT, BHXH, 270 ngày, Uốn ván, Tdap, RSV, Cúm...',
+                'Search BHYT, BHXH, Tetanus, Tdap, RSV, Flu...'
+              )}
               className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs focus:outline-none focus:border-[#E87A90]"
             />
           </div>
@@ -558,9 +595,9 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {(
               [
-                { id: 'all', label: 'Tất cả quyền lợi' },
-                { id: 'insurance', label: `Bảo hiểm (${MATERNITY_INSURANCES.length})` },
-                { id: 'vaccine', label: `Vắc-xin (${MATERNITY_VACCINES.length})` },
+                { id: 'all', label: tr('Tất cả quyền lợi', 'All benefits') },
+                { id: 'insurance', label: `${tr('Bảo hiểm', 'Insurance')} (${MATERNITY_INSURANCES.length})` },
+                { id: 'vaccine', label: `${tr('Vắc-xin', 'Vaccines')} (${MATERNITY_VACCINES.length})` },
               ] as const
             ).map((tab) => (
               <button
@@ -692,7 +729,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
                 <Hospital className="w-4 h-4 text-[#D65D76] shrink-0" />
-                Gói thai sản bệnh viện uy tín (Bắc – Trung – Nam)
+                {tr(
+                  'Gói thai sản bệnh viện uy tín (Bắc – Trung – Nam)',
+                  'Hospital Maternity Packages (North – Central – South)'
+                )}
               </h3>
               <button
                 type="button"
@@ -701,7 +741,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-[#E4D6D1] text-[#3F7A61] text-[10px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3 h-3 ${loadingRates ? 'animate-spin' : ''}`} />
-                Cập nhật giá
+                {tr('Cập nhật giá', 'Refresh')}
               </button>
             </div>
             <p className="text-xs text-[#6E5C63] leading-relaxed">
@@ -980,7 +1020,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <div className="space-y-4">
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0]">
             <div className="flex justify-between text-xs font-bold text-[#3D3136] mb-1.5">
-              <span>Tiến độ chuẩn bị giỏ đi sinh</span>
+              <span>{tr('Tiến độ chuẩn bị giỏ đi sinh', 'Hospital Bag Readiness')}</span>
               <span className="text-[#D65D76]">
                 {checkedBagCount}/{state.hospitalChecklist.length} ({bagProgress}%)
               </span>
@@ -1080,10 +1120,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <div>
               <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
                 <Settings className="w-4 h-4 text-[#D65D76]" />
-                Cài đặt &amp; Hồ sơ Thai kỳ
+                {tr('Cài đặt & Hồ sơ Thai kỳ', 'Settings & Pregnancy Profile')}
               </h3>
               <p className="text-xs text-[#6E5C63] mt-0.5">
-                Quản lý thông tin Em bé, Mẹ bầu, Ngôn ngữ, Giao diện &amp; Lời nhắc thông minh.
+                {tr(
+                  'Quản lý thông tin Em bé, Mẹ bầu, Ngôn ngữ, Giao diện & Lời nhắc thông minh.',
+                  'Manage Baby & Mom profiles, Language, Theme & Smart Reminders.'
+                )}
               </p>
             </div>
             <button
@@ -1091,7 +1134,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               onClick={onEditProfile}
               className="px-2.5 py-1.5 rounded-xl bg-white border border-[#F2D5DD] text-[#D65D76] text-[11px] font-bold shrink-0 cursor-pointer"
             >
-              Mở form nhanh
+              {tr('Mở form nhanh', 'Quick form')}
             </button>
           </div>
 
@@ -1134,25 +1177,25 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wide text-[#D65D76] flex items-center gap-1.5">
                 <Baby className="w-4 h-4" />
-                1. Thông tin Em bé
+                {tr('1. Thông tin Em bé', '1. Baby Information')}
               </h4>
 
               <div>
                 <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                  Tên gọi ở nhà của bé
+                  {tr('Tên gọi ở nhà của bé', "Baby's Nickname")}
                 </label>
                 <input
                   type="text"
                   value={editBabyName}
                   onChange={(e) => setEditBabyName(e.target.value)}
-                  placeholder="VD: Bé Mây, Bắp..."
+                  placeholder={tr('VD: Bé Mây, Bắp...', 'e.g. Little Cloud')}
                   className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#6E5C63] mb-1.5">
-                  Giới tính của bé
+                  {tr('Giới tính của bé', "Baby's Gender")}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['unknown', 'girl', 'boy'] as const).map((g) => {
@@ -1183,20 +1226,22 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                    Cách tính tuổi thai
+                    {tr('Cách tính tuổi thai', 'Dating Method')}
                   </label>
                   <select
                     value={editInputMode}
                     onChange={(e) => setEditInputMode(e.target.value as DateInputMode)}
                     className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
                   >
-                    <option value="edd">Ngày dự sinh (EDD)</option>
-                    <option value="lmp">Kỳ kinh cuối (LMP)</option>
+                    <option value="edd">{tr('Ngày dự sinh (EDD)', 'Due Date (EDD)')}</option>
+                    <option value="lmp">{tr('Kỳ kinh cuối (LMP)', 'Last Period (LMP)')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                    {editInputMode === 'edd' ? 'Ngày dự sinh' : 'Ngày đầu KCC'}
+                    {editInputMode === 'edd'
+                      ? tr('Ngày dự sinh', 'Due Date')
+                      : tr('Ngày đầu KCC', 'First day of LMP')}
                   </label>
                   <input
                     type="date"
@@ -1212,18 +1257,18 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wide text-[#7BAE9B] flex items-center gap-1.5">
                 <UserRound className="w-4 h-4" />
-                2. Hồ sơ &amp; Mục tiêu của Mẹ
+                {tr('2. Hồ sơ & Mục tiêu của Mẹ', "2. Mom's Profile & Goals")}
               </h4>
 
               <div>
                 <label className="block text-xs font-semibold text-[#6E5C63] mb-1">
-                  Tên của mẹ
+                  {tr('Tên của mẹ', "Mom's Name")}
                 </label>
                 <input
                   type="text"
                   value={editMomName}
                   onChange={(e) => setEditMomName(e.target.value)}
-                  placeholder="VD: Minh Thư"
+                  placeholder={tr('VD: Minh Thư', 'e.g. Sarah')}
                   className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-semibold"
                 />
               </div>
@@ -1231,7 +1276,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                    Cân nặng (kg)
+                    {tr('Cân nặng (kg)', 'Weight (kg)')}
                   </label>
                   <input
                     type="number"
@@ -1243,7 +1288,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                    Chiều cao (cm)
+                    {tr('Chiều cao (cm)', 'Height (cm)')}
                   </label>
                   <input
                     type="number"
@@ -1254,7 +1299,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#6E5C63] mb-1">
-                    Mục tiêu nước
+                    {tr('Mục tiêu nước', 'Water goal')}
                   </label>
                   <input
                     type="number"
@@ -1278,7 +1323,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 className="w-full py-2.5 rounded-2xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Lưu hồ sơ Em bé &amp; Mẹ
+                {tr('Lưu hồ sơ Em bé & Mẹ', 'Save Baby & Mom Profile')}
               </button>
             </section>
           </form>
@@ -1287,20 +1332,20 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wide text-[#3D3136] flex items-center gap-1.5">
               <Settings className="w-4 h-4 text-[#E87A90]" />
-              3. Cấu hình ứng dụng
+              {tr('3. Cấu hình ứng dụng', '3. App Configuration')}
             </h4>
 
             {/* 3A. Language */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-[#7BAE9B]" />
-                Ngôn ngữ hiển thị
+                {tr('Ngôn ngữ hiển thị', 'Display Language')}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'vi', label: 'Tiếng Việt 🇻🇳', sub: 'Mặc định đầy đủ' },
-                    { id: 'en', label: 'English 🇺🇸', sub: 'Navigation & Shell' },
+                    { id: 'vi', label: 'Tiếng Việt 🇻🇳', sub: tr('Mặc định đầy đủ', 'Full Vietnamese') },
+                    { id: 'en', label: 'English 🇺🇸', sub: tr('Đồng bộ toàn giao diện', 'Synced app UI') },
                   ] as const
                 ).map((langOpt) => {
                   const active = appSettings.language === langOpt.id;
@@ -1329,7 +1374,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <div className="space-y-2 pt-1 border-t border-[#F3E4E0]">
               <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5 text-[#E87A90]" />
-                Giao diện &amp; Chủ đề màu ({THEME_OPTIONS.length} mẫu)
+                {tr(
+                  `Giao diện & Chủ đề màu (${THEME_OPTIONS.length} mẫu)`,
+                  `Appearance & Theme (${THEME_OPTIONS.length} presets)`
+                )}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {THEME_OPTIONS.map((themeItem) => {
@@ -1383,7 +1431,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                   <Bell className="w-3.5 h-3.5 text-[#E87A90]" />
-                  Thông báo ứng dụng &amp; Lời nhắc
+                  {tr('Thông báo ứng dụng & Lời nhắc', 'App Notifications & Reminders')}
                 </label>
                 <button
                   type="button"
@@ -1422,10 +1470,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   }}
                   className="px-3 py-1.5 rounded-xl bg-[#EFF7F3] text-[#3F7A61] text-[11px] font-bold cursor-pointer"
                 >
-                  Thử gửi thông báo
+                  {tr('Thử gửi thông báo', 'Send test notification')}
                 </button>
                 <span className="text-[10px] text-[#7A686E] self-center">
-                  Lời nhắc đang bật sẽ hiện cả ở màn hình Tổng quan.
+                  {tr(
+                    'Lời nhắc đang bật sẽ hiện cả ở màn hình Tổng quan.',
+                    'Active reminders also appear on Overview.'
+                  )}
                 </span>
               </div>
 
@@ -1442,7 +1493,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                         <Pill className="w-3.5 h-3.5 text-[#E87A90]" />
-                        Nhắc uống thuốc &amp; Vitamin
+                        {tr('Nhắc uống thuốc & Vitamin', 'Medicine & Vitamin Reminder')}
                       </span>
                       <input
                         type="checkbox"
@@ -1464,7 +1515,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     </div>
                     {appSettings.reminders.medicine.enabled && (
                       <div className="flex items-center justify-between text-[11px] text-[#6E5C63]">
-                        <span>Giờ nhắc hằng ngày:</span>
+                        <span>{tr('Giờ nhắc hằng ngày:', 'Daily reminder time:')}</span>
                         <input
                           type="time"
                           value={appSettings.reminders.medicine.time}
@@ -1491,7 +1542,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                         <Droplets className="w-3.5 h-3.5 text-[#3A7499]" />
-                        Nhắc uống nước đều đặn
+                        {tr('Nhắc uống nước đều đặn', 'Daily Hydration Reminder')}
                       </span>
                       <input
                         type="checkbox"
@@ -1585,7 +1636,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                         <CalendarHeart className="w-3.5 h-3.5 text-[#D65D76]" />
-                        Nhắc lịch khám thai &amp; xét nghiệm
+                        {tr('Nhắc lịch khám thai & xét nghiệm', 'Prenatal Checkup Reminder')}
                       </span>
                       <input
                         type="checkbox"
@@ -1657,7 +1708,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                         <HeartPulse className="w-3.5 h-3.5 text-[#7BAE9B]" />
-                        Nhắc kiểm tra sức khỏe &amp; Thai máy
+                        {tr('Nhắc kiểm tra sức khỏe & Thai máy', 'Health & Kick Count Reminder')}
                       </span>
                       <input
                         type="checkbox"
@@ -1705,10 +1756,96 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             </div>
           </section>
 
+          {/* 4. ACCOUNT TIER (FREE vs PRE) */}
+          <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-[#F59E0B]" />
+                {tr('Gói tài khoản (Mục Gia đình)', 'Account Plan (Family Module)')}
+              </h3>
+              <span
+                className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                  state.premiumPackage?.isPremium
+                    ? 'bg-[#FFF3CD] text-[#9E521C]'
+                    : 'bg-[#FAF4F1] text-[#6E5C63]'
+                }`}
+              >
+                {state.premiumPackage?.isPremium
+                  ? tr('GÓI PRE 👑', 'PREMIUM 👑')
+                  : tr('MIỄN PHÍ', 'FREE PLAN')}
+              </span>
+            </div>
+
+            {state.premiumPackage?.isPremium ? (
+              <p className="text-xs text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl">
+                {tr(
+                  `Đã kích hoạt Gói Pre (Mã: ${state.premiumPackage.activationCode ?? 'VIP'}). Mẹ có thể sử dụng đầy đủ Phòng Gia Đình 2 chiều.`,
+                  `Premium active (Code: ${state.premiumPackage.activationCode ?? 'VIP'}). Full 2-way Family Room is unlocked.`
+                )}
+              </p>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!settingsPreCode.trim()) return;
+                  setCheckingSettingsPre(true);
+                  setSettingsPreMsg('');
+                  try {
+                    const res = await verifyPreActivationCode(settingsPreCode);
+                    onActivatePremium({
+                      isPremium: true,
+                      planType: res.planType,
+                      activationCode: res.code,
+                      activatedAt: new Date().toISOString(),
+                    });
+                    setSettingsPreCode('');
+                  } catch (err) {
+                    setSettingsPreMsg(
+                      err instanceof Error
+                        ? err.message
+                        : tr('Mã kích hoạt không hợp lệ.', 'Invalid activation code.')
+                    );
+                  } finally {
+                    setCheckingSettingsPre(false);
+                  }
+                }}
+                className="space-y-2"
+              >
+                <p className="text-xs text-[#6E5C63]">
+                  {tr(
+                    'Mục Gia đình (đồng bộ 2 chiều qua 4G/Wi-Fi) thuộc Gói Pre. Nhập mã kích hoạt nếu mẹ đã mua gói:',
+                    'Family 2-way cloud sync requires a Premium plan. Enter your activation code if purchased:'
+                  )}
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={settingsPreCode}
+                    onChange={(e) => setSettingsPreCode(e.target.value.toUpperCase())}
+                    placeholder={tr('Nhập mã kích hoạt Gói Pre...', 'Enter Pre code...')}
+                    className="flex-1 px-3 py-2 rounded-xl border border-[#EFE0DC] bg-[#FFFBF8] text-xs font-mono uppercase"
+                  />
+                  <button
+                    type="submit"
+                    disabled={checkingSettingsPre}
+                    className="px-3 py-2 rounded-xl bg-[#F59E0B] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {tr('Kích hoạt', 'Unlock')}
+                  </button>
+                </div>
+                {settingsPreMsg && (
+                  <p className="text-[11px] text-[#C94A4A] bg-[#FDECEC] px-3 py-1.5 rounded-xl">
+                    {settingsPreMsg}
+                  </p>
+                )}
+              </form>
+            )}
+          </section>
+
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] space-y-2.5">
             <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
               <Smartphone className="w-4 h-4 text-[#E87A90]" />
-              Cài đặt thành App trên điện thoại
+              {tr('Cài đặt thành App trên điện thoại', 'Install App on Phone')}
             </h3>
             {installPrompt && !installDone ? (
               <button
@@ -1767,9 +1904,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           </section>
 
           <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] space-y-2.5">
-            <h3 className="text-sm font-bold text-[#3D3136]">Sao lưu & Dữ liệu thiết bị</h3>
+            <h3 className="text-sm font-bold text-[#3D3136]">
+              {tr('Sao lưu & Dữ liệu thiết bị', 'Backup & Device Data')}
+            </h3>
             <p className="text-xs text-[#7A686E]">
-              Toàn bộ dữ liệu được lưu an toàn trực tiếp trên trình duyệt của bạn (LocalStorage). Mẹ có thể xuất tệp JSON để sao lưu khi đổi máy.
+              {tr(
+                'Toàn bộ dữ liệu được lưu an toàn trực tiếp trên trình duyệt của bạn (LocalStorage). Mẹ có thể xuất tệp JSON để sao lưu khi đổi máy.',
+                'All data is safely stored locally on your device. Export a JSON file anytime to back up before switching phones.'
+              )}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -1777,14 +1919,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 onClick={handleExportJson}
                 className="py-2.5 px-3 rounded-2xl bg-[#EFF7F3] text-[#3F7A61] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4" /> Xuất JSON
+                <Download className="w-4 h-4" /> {tr('Xuất JSON', 'Export JSON')}
               </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="py-2.5 px-3 rounded-2xl bg-[#EEF5FA] text-[#3A7499] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Upload className="w-4 h-4" /> Nhập JSON
+                <Upload className="w-4 h-4" /> {tr('Nhập JSON', 'Import JSON')}
               </button>
               <input
                 ref={fileInputRef}
@@ -1807,14 +1949,14 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 onClick={onLoadDemo}
                 className="flex-1 py-2 rounded-xl bg-[#FAF2EE] text-[#6E5C63] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5" /> Nạp dữ liệu mẫu
+                <Sparkles className="w-3.5 h-3.5" /> {tr('Nạp dữ liệu mẫu', 'Load sample data')}
               </button>
               <button
                 type="button"
                 onClick={onResetAll}
                 className="flex-1 py-2 rounded-xl bg-[#FDECEC] text-[#BA3E3E] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Đặt lại từ đầu
+                <RotateCcw className="w-3.5 h-3.5" /> {tr('Đặt lại từ đầu', 'Reset all')}
               </button>
             </div>
           </section>

@@ -235,3 +235,28 @@ export async function fetchLiveHospitalRates(): Promise<LiveHospitalRatesFeed | 
   if (!data || typeof data !== 'object' || !data.rates) return null;
   return data;
 }
+
+export interface PreActivationRecord {
+  active: boolean;
+  planType?: 'monthly' | 'lifetime' | 'activation_code';
+  note?: string;
+}
+
+export async function verifyPreActivationCode(
+  rawCode: string
+): Promise<{ code: string; planType: 'monthly' | 'lifetime' | 'activation_code' }> {
+  const code = normalizeRoomCode(rawCode);
+  if (!code || code.length < 4) {
+    throw new Error('Mã kích hoạt không hợp lệ.');
+  }
+  const record = await rtdbRequest<PreActivationRecord | null>(
+    `/rooms/_PRE_CODES/${encodeURIComponent(code)}.json`
+  );
+  if (!record || record.active !== true) {
+    throw new Error('Mã kích hoạt không đúng hoặc đã hết hiệu lực.');
+  }
+  return {
+    code,
+    planType: record.planType ?? 'activation_code',
+  };
+}

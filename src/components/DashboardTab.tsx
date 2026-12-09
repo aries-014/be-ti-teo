@@ -30,6 +30,7 @@ import {
   buildActiveReminderBanners,
   GENDER_LABELS,
 } from '../utils/appPreferences';
+import { useAppLanguage } from '../utils/i18n';
 import { compressImageFile } from '../utils/imageUpload';
 import {
   computeGestationalInfo,
@@ -60,6 +61,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onDeleteUltrasoundPhoto,
   onNavigateTab,
 }) => {
+  const { lang, tr } = useAppLanguage();
   const info = computeGestationalInfo(profile.inputMode, profile.referenceDate);
   const [previewWeek, setPreviewWeek] = useState<number>(info.week);
   const [showWarnings, setShowWarnings] = useState(false);
@@ -161,35 +163,45 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               {todayFullLabel}
             </p>
             <p className="text-xs font-semibold text-[#8A6D75] mt-0.5">
-              Xin chào mẹ {profile.momName} 🌸
+              {tr(`Xin chào mẹ ${profile.momName} 🌸`, `Hello Mom ${profile.momName} 🌸`)}
             </p>
             <h2 className="text-2xl font-bold text-[#3D3136] mt-0.5">
-              Tuần {info.rawWeek} <span className="text-base font-semibold text-[#D65D76]">· {info.dayOfWeek} ngày</span>
+              {tr(`Tuần ${info.rawWeek}`, `Week ${info.rawWeek}`)}{' '}
+              <span className="text-base font-semibold text-[#D65D76]">
+                · {info.dayOfWeek} {tr('ngày', 'days')}
+              </span>
             </h2>
             <p className="text-xs text-[#6E5C63] mt-1 flex flex-wrap items-center gap-1.5">
               <span>
-                Tam cá nguyệt {info.trimester} · Cùng{' '}
+                {tr(`Tam cá nguyệt ${info.trimester}`, `Trimester ${info.trimester}`)} ·{' '}
+                {tr('Cùng', 'With')}{' '}
                 <span className="font-bold text-[#D65D76]">{profile.babyNickname}</span>
               </span>
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${genderInfo.badgeClass}`}>
-                {genderInfo.emoji} {genderInfo.vi}
+                {genderInfo.emoji} {lang === 'en' ? genderInfo.en : genderInfo.vi}
               </span>
             </p>
           </div>
           <div className="bg-white/85 backdrop-blur px-3 py-2 rounded-2xl text-right border border-white shadow-xs shrink-0">
-            <p className="text-[11px] font-semibold text-[#7A686E]">Còn lại</p>
-            <p className="text-lg font-extrabold text-[#D65D76] leading-tight">
-              {info.daysRemaining} ngày
+            <p className="text-[11px] font-semibold text-[#7A686E]">
+              {tr('Còn lại', 'Remaining')}
             </p>
-            <p className="text-[10px] text-[#8A777D]">Dự sinh {eddStr}</p>
+            <p className="text-lg font-extrabold text-[#D65D76] leading-tight">
+              {info.daysRemaining} {tr('ngày', 'days')}
+            </p>
+            <p className="text-[10px] text-[#8A777D]">
+              {tr('Dự sinh', 'EDD')} {eddStr}
+            </p>
           </div>
         </div>
 
         {/* Progress Bar */}
         <div className="mt-4">
           <div className="flex justify-between text-[11px] font-semibold text-[#6E5C63] mb-1.5">
-            <span>Hành trình thai kỳ</span>
-            <span>{info.progressPercent}% (Tuần {info.rawWeek}/40)</span>
+            <span>{tr('Hành trình thai kỳ', 'Pregnancy Journey')}</span>
+            <span>
+              {info.progressPercent}% ({tr('Tuần', 'Week')} {info.rawWeek}/40)
+            </span>
           </div>
           <div className="h-2.5 w-full bg-white/75 rounded-full overflow-hidden p-0.5">
             <div
@@ -206,14 +218,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-[#9E521C] flex items-center gap-1.5">
               <BellRing className="w-4 h-4 text-[#E87A90]" />
-              Lời nhắc hôm nay ({activeReminders.length})
+              {tr('Lời nhắc hôm nay', "Today's Reminders")} ({activeReminders.length})
             </h3>
             <button
               type="button"
               onClick={() => setDismissedReminders(true)}
               className="text-[11px] font-semibold text-[#8A777D] hover:text-[#3D3136] cursor-pointer"
             >
-              Ẩn
+              {tr('Ẩn', 'Hide')}
             </button>
           </div>
           <div className="space-y-1.5">
@@ -243,7 +255,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <Sparkles className="w-4 h-4" />
             </span>
             <h3 className="font-bold text-sm text-[#3D3136]">
-              Sự phát triển tuần {previewWeek}
+              {tr(`Sự phát triển tuần ${previewWeek}`, `Week ${previewWeek} Development`)}
             </h3>
           </div>
 
@@ -497,10 +509,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-                <Droplets className="w-4 h-4 text-[#5CA4B8]" /> Uống nước
+                <Droplets className="w-4 h-4 text-[#5CA4B8]" /> {tr('Uống nước', 'Hydration')}
               </span>
               <span className="text-xs font-bold text-[#5CA4B8]">
-                {todayWaterCups}/{profile.dailyWaterGoalCups} ly
+                {todayWaterCups}/{profile.dailyWaterGoalCups} {tr('ly', 'cups')}
               </span>
             </div>
             <div className="h-1.5 bg-[#EDF6F9] rounded-full mt-2 overflow-hidden">
@@ -538,7 +550,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-              <Heart className="w-4 h-4 text-[#E87A90]" /> Cân nặng mẹ
+              <Heart className="w-4 h-4 text-[#E87A90]" /> {tr('Cân nặng mẹ', "Mom's Weight")}
             </span>
           </div>
           <div className="mt-2">
@@ -568,14 +580,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
             <Pill className="w-4 h-4 text-[#7BAE9B]" />
-            Vitamin & thuốc hôm nay
+            {tr('Vitamin & thuốc hôm nay', "Today's Vitamins & Supplements")}
           </h3>
           <button
             type="button"
             onClick={() => onNavigateTab('schedule')}
             className="text-xs font-semibold text-[#D65D76] hover:underline cursor-pointer"
           >
-            Quản lý
+            {tr('Quản lý', 'Manage')}
           </button>
         </div>
         <div className="space-y-2">
@@ -645,10 +657,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         >
           <span className="text-xs font-bold text-[#C44D4D] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            Dấu hiệu cảnh báo cần đi khám ngay
+            {tr('Dấu hiệu cảnh báo cần đi khám ngay', 'Warning Signs — Seek Care')}
           </span>
           <span className="text-xs font-semibold text-[#C44D4D]">
-            {showWarnings ? 'Thu gọn' : 'Xem chi tiết'}
+            {showWarnings ? tr('Thu gọn', 'Collapse') : tr('Xem chi tiết', 'Details')}
           </span>
         </button>
         {showWarnings && (

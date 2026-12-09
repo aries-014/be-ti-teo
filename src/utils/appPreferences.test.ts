@@ -3,8 +3,9 @@ import {
   buildActiveReminderBanners,
   GENDER_LABELS,
   THEME_OPTIONS,
+  UI_COPY,
 } from './appPreferences';
-import { createDemoState, DEFAULT_APP_SETTINGS, normalizeAppSettings } from './storage';
+import { createDemoState, createInitialState, DEFAULT_APP_SETTINGS, normalizeAppSettings } from './storage';
 import { addDays, formatLocalDate } from './pregnancyCalc';
 
 describe('appPreferences & reminders', () => {
@@ -19,6 +20,9 @@ describe('appPreferences & reminders', () => {
       'lavender-calm',
     ]);
     expect(Object.keys(GENDER_LABELS)).toEqual(['unknown', 'girl', 'boy']);
+    expect(UI_COPY.vi.handbookTabs.settings).toBe('Cài đặt');
+    expect(UI_COPY.en.handbookTabs.settings).toBe('Settings');
+    expect(createInitialState(null).premiumPackage?.isPremium).toBe(false);
   });
 
   it('normalizes partial app settings safely', () => {

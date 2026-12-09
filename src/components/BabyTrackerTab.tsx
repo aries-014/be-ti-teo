@@ -34,6 +34,7 @@ import {
   formatDuration,
   formatLocalDate,
 } from '../utils/pregnancyCalc';
+import { useAppLanguage } from '../utils/i18n';
 
 interface BabyTrackerTabProps {
   profile: PregnancyProfile;
@@ -68,6 +69,7 @@ export const BabyTrackerTab: React.FC<BabyTrackerTabProps> = ({
   onDeleteBellyRecord,
   onToggleExerciseToday,
 }) => {
+  const { tr } = useAppLanguage();
   const [mode, setMode] = useState<'kicks' | 'contractions' | 'exercises' | 'belly'>('kicks');
   const gestInfo = computeGestationalInfo(profile.inputMode, profile.referenceDate);
 
@@ -77,10 +79,10 @@ export const BabyTrackerTab: React.FC<BabyTrackerTabProps> = ({
       <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#F5E9E4] rounded-2xl">
         {(
           [
-            { id: 'kicks', label: 'Bé đạp', icon: Footprints },
-            { id: 'contractions', label: 'Cơn gò', icon: Timer },
-            { id: 'exercises', label: 'Bài tập', icon: Dumbbell },
-            { id: 'belly', label: 'Bụng bầu', icon: Ruler },
+            { id: 'kicks', label: tr('Bé đạp', 'Kicks'), icon: Footprints },
+            { id: 'contractions', label: tr('Cơn gò', 'Contractions'), icon: Timer },
+            { id: 'exercises', label: tr('Bài tập', 'Exercises'), icon: Dumbbell },
+            { id: 'belly', label: tr('Bụng bầu', 'Belly'), icon: Ruler },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;

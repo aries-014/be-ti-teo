@@ -124,6 +124,7 @@ export function createInitialState(profile: PregnancyProfile | null = null): Pre
       familyRoomCode: undefined,
       joinedFamilySession: null,
       appSettings: normalizeAppSettings(null),
+      premiumPackage: { isPremium: false },
     };
 }
 
@@ -173,6 +174,15 @@ export function loadAppState(): PregnancyAppState {
           ? parsed.joinedFamilySession
           : null,
       appSettings: normalizeAppSettings(parsed.appSettings),
+      premiumPackage:
+        parsed.premiumPackage && typeof parsed.premiumPackage === 'object'
+          ? {
+              isPremium: Boolean(parsed.premiumPackage.isPremium),
+              planType: parsed.premiumPackage.planType,
+              activatedAt: parsed.premiumPackage.activatedAt,
+              activationCode: parsed.premiumPackage.activationCode,
+            }
+          : { isPremium: false },
     };
   } catch {
     return createInitialState(null);
