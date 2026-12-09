@@ -4,8 +4,10 @@ import {
   MATERNITY_VACCINES,
 } from '../data/benefitsData';
 import {
+  getProvincesForRegion,
   HOSPITAL_MATERNITY_PACKAGES,
   HOSPITAL_REGIONS,
+  mergeHospitalPackagesWithLiveRates,
 } from '../data/hospitalPackagesData';
 import { PRENATAL_EXERCISES } from '../data/exercisesData';
 import { DEFAULT_MILESTONES, FOOD_CATEGORIES, NUTRITION_GUIDE } from '../data/handbookData';
@@ -149,15 +151,29 @@ describe('stageGuidelines & food library', () => {
     }
   });
 
-  it('provides maternity insurances, pregnancy vaccines, and nationwide hospital maternity packages', () => {
+  it('provides maternity insurances, pregnancy vaccines, and nationwide hospital maternity packages with province sub-tabs & live merge', () => {
     expect(MATERNITY_INSURANCES.length).toBeGreaterThanOrEqual(4);
     expect(MATERNITY_VACCINES.some((v) => v.status === 'essential')).toBe(true);
     expect(MATERNITY_VACCINES.some((v) => v.status === 'avoid_pregnant')).toBe(true);
-    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(18);
+    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(24);
     for (const reg of HOSPITAL_REGIONS) {
       expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.region === reg)).toBe(true);
     }
-    expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Công lập tuyến đầu')).toBe(true);
-    expect(HOSPITAL_MATERNITY_PACKAGES.some((h) => h.type === 'Tư nhân & Quốc tế')).toBe(true);
+    const northProvinces = getProvincesForRegion('Miền Bắc').map((p) => p.province);
+    expect(northProvinces).toContain('Hà Nội');
+    expect(northProvinces).toContain('Bắc Ninh');
+
+    const merged = mergeHospitalPackagesWithLiveRates(HOSPITAL_MATERNITY_PACKAGES, {
+      syncedAt: '2026-12-09T09:00:00Z',
+      rates: {
+        'hosp-snbacninh': {
+          promoNote: 'Cập nhật trực tuyến: Hỗ trợ BHYT thông tuyến tỉnh',
+          updatedAt: '09/12/2026',
+        },
+      },
+    });
+    const bn = merged.find((h) => h.id === 'hosp-snbacninh');
+    expect(bn?.priceBreakdown.promoNote).toContain('Cập nhật trực tuyến');
+    expect(bn?.priceBreakdown.updatedAt).toBe('09/12/2026');
   });
 });

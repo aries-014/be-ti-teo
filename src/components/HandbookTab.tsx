@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Apple,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   Luggage,
   MapPin,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Settings,
@@ -33,12 +34,16 @@ import {
   type FoodCategory,
 } from '../data/handbookData';
 import {
+  getProvincesForRegion,
   HOSPITAL_MATERNITY_PACKAGES,
   HOSPITAL_REGIONS,
   HOSPITAL_TIERS,
+  mergeHospitalPackagesWithLiveRates,
   type HospitalRegion,
   type HospitalTier,
+  type LiveHospitalRatesFeed,
 } from '../data/hospitalPackagesData';
+import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import type { ChecklistItem, PregnancyAppState, PregnancyProfile } from '../types/pregnancy';
 
 interface HandbookTabProps {
@@ -79,7 +84,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [benefitsSearch, setBenefitsSearch] = useState('');
   const [hospitalSearch, setHospitalSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState<'all' | HospitalRegion>('all');
+  const [provinceFilter, setProvinceFilter] = useState<string>('all');
   const [tierFilter, setTierFilter] = useState<'all' | HospitalTier>('all');
+  const [liveRatesFeed, setLiveRatesFeed] = useState<LiveHospitalRatesFeed | null>(null);
+  const [loadingRates, setLoadingRates] = useState(false);
+  const [ratesSyncStatus, setRatesSyncStatus] = useState<'idle' | 'live' | 'offline'>('idle');
 
   const [newItemLabel, setNewItemLabel] = useState('');
   const [newItemCat, setNewItemCat] = useState<ChecklistItem['category']>('mom');
@@ -155,18 +164,56 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     );
   }, [benefitsSearch]);
 
+  const refreshHospitalRates = useCallback(async () => {
+    setLoadingRates(true);
+    try {
+      const feed = await fetchLiveHospitalRates();
+      if (feed) {
+        setLiveRatesFeed(feed);
+        setRatesSyncStatus('live');
+      } else {
+        setRatesSyncStatus('offline');
+      }
+    } catch {
+      setRatesSyncStatus('offline');
+    } finally {
+      setLoadingRates(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (subTab === 'hospitals' && ratesSyncStatus === 'idle') {
+      refreshHospitalRates();
+    }
+  }, [subTab, ratesSyncStatus, refreshHospitalRates]);
+
+  const mergedHospitals = useMemo(
+    () => mergeHospitalPackagesWithLiveRates(HOSPITAL_MATERNITY_PACKAGES, liveRatesFeed),
+    [liveRatesFeed]
+  );
+
+  const availableProvinces = useMemo(
+    () => getProvincesForRegion(regionFilter, mergedHospitals),
+    [regionFilter, mergedHospitals]
+  );
+
   const filteredHospitals = useMemo(() => {
     const q = hospitalSearch.trim().toLowerCase();
-    return HOSPITAL_MATERNITY_PACKAGES.filter((hosp) => {
+    return mergedHospitals.filter((hosp) => {
       if (regionFilter !== 'all' && hosp.region !== regionFilter) return false;
+      if (provinceFilter !== 'all' && hosp.province !== provinceFilter) return false;
       if (tierFilter !== 'all' && hosp.type !== tierFilter) return false;
       if (!q) return true;
       return [
         hosp.hospitalName,
         hosp.region,
+        hosp.province,
         hosp.city,
         hosp.type,
         hosp.priceReference,
+        hosp.priceBreakdown.normalBirth,
+        hosp.priceBreakdown.cSection,
+        hosp.priceBreakdown.extraServices,
         hosp.insuranceSupport,
         hosp.highlight,
         ...hosp.packages,
@@ -176,7 +223,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         .toLowerCase()
         .includes(q);
     });
-  }, [hospitalSearch, regionFilter, tierFilter]);
+  }, [mergedHospitals, hospitalSearch, regionFilter, provinceFilter, tierFilter]);
 
   const checkedBagCount = state.hospitalChecklist.filter((c) => c.checked).length;
   const bagProgress =
@@ -587,14 +634,41 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
       {subTab === 'hospitals' && (
         <div className="space-y-3.5">
-          <div className="bg-gradient-to-r from-[#EEF5FA] via-[#FDF0F3] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0]">
-            <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
-              <Hospital className="w-4 h-4 text-[#D65D76]" />
-              Gói thai sản bệnh viện uy tín (Bắc – Trung – Nam)
-            </h3>
-            <p className="text-xs text-[#6E5C63] mt-1 leading-relaxed">
-              Tổng hợp chi tiết quyền lợi, hạng phòng, hỗ trợ BHYT/bảo lãnh viện phí và mức giá tham khảo tại {HOSPITAL_MATERNITY_PACKAGES.length} bệnh viện sản – đa khoa hàng đầu trên cả nước.
+          <div className="bg-gradient-to-r from-[#EEF5FA] via-[#FDF0F3] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0] space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                <Hospital className="w-4 h-4 text-[#D65D76] shrink-0" />
+                Gói thai sản bệnh viện uy tín (Bắc – Trung – Nam)
+              </h3>
+              <button
+                type="button"
+                onClick={refreshHospitalRates}
+                disabled={loadingRates}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-[#E4D6D1] text-[#3F7A61] text-[10px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3 h-3 ${loadingRates ? 'animate-spin' : ''}`} />
+                Cập nhật giá
+              </button>
+            </div>
+            <p className="text-xs text-[#6E5C63] leading-relaxed">
+              Chọn <span className="font-bold text-[#3D3136]">Miền → Tỉnh/Thành phố → Bệnh viện</span> để xem bảng giá tham khảo, quyền lợi từng gói và bảo lãnh bảo hiểm ({mergedHospitals.length} cơ sở).
             </p>
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span
+                className={`px-2 py-0.5 rounded-full font-bold ${
+                  ratesSyncStatus === 'live'
+                    ? 'bg-[#E8F5EE] text-[#2F6A52]'
+                    : 'bg-white/80 text-[#6E5C63]'
+                }`}
+              >
+                {ratesSyncStatus === 'live' && liveRatesFeed?.syncedAt
+                  ? `Đồng bộ trực tuyến · ${new Date(liveRatesFeed.syncedAt).toLocaleDateString('vi-VN')}`
+                  : 'Bảng giá chuẩn tham khảo 12/2026'}
+              </span>
+              {liveRatesFeed?.sourceNote && (
+                <span className="text-[#7A686E]">{liveRatesFeed.sourceNote}</span>
+              )}
+            </div>
           </div>
 
           <div className="relative">
@@ -603,44 +677,89 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               type="text"
               value={hospitalSearch}
               onChange={(e) => setHospitalSearch(e.target.value)}
-              placeholder="Tìm Từ Dũ, Hùng Vương, Cần Thơ, Huế, Đà Nẵng, Viện C, Vinmec..."
+              placeholder="Tìm Bắc Ninh, Hà Nội, Từ Dũ, Đà Nẵng, Cần Thơ, sinh mổ..."
               className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs focus:outline-none focus:border-[#E87A90]"
             />
           </div>
 
-          {/* Region filter */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setRegionFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
-                regionFilter === 'all'
-                  ? 'bg-[#7BAE9B] text-white'
-                  : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
-              }`}
-            >
-              Tất cả miền ({HOSPITAL_MATERNITY_PACKAGES.length})
-            </button>
-            {HOSPITAL_REGIONS.map((reg) => {
-              const count = HOSPITAL_MATERNITY_PACKAGES.filter((h) => h.region === reg).length;
-              return (
-                <button
-                  key={reg}
-                  type="button"
-                  onClick={() => setRegionFilter(reg)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
-                    regionFilter === reg
-                      ? 'bg-[#7BAE9B] text-white'
-                      : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
-                  }`}
-                >
-                  {reg} ({count})
-                </button>
-              );
-            })}
+          {/* Step 1: Region filter */}
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-bold uppercase text-[#8A777D] px-1">
+              1. Chọn Vùng miền
+            </p>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setRegionFilter('all');
+                  setProvinceFilter('all');
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
+                  regionFilter === 'all'
+                    ? 'bg-[#7BAE9B] text-white'
+                    : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                }`}
+              >
+                Tất cả miền ({mergedHospitals.length})
+              </button>
+              {HOSPITAL_REGIONS.map((reg) => {
+                const count = mergedHospitals.filter((h) => h.region === reg).length;
+                return (
+                  <button
+                    key={reg}
+                    type="button"
+                    onClick={() => {
+                      setRegionFilter(reg);
+                      setProvinceFilter('all');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
+                      regionFilter === reg
+                        ? 'bg-[#7BAE9B] text-white'
+                        : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                    }`}
+                  >
+                    {reg} ({count})
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Tier filter */}
+          {/* Step 2: Province sub-tabs within selected region */}
+          <div className="space-y-1.5 bg-[#FFF9F6] p-2.5 rounded-2xl border border-[#F5E7E3]">
+            <p className="text-[10px] font-bold uppercase text-[#B85C38] px-1">
+              2. Tab nhỏ Tỉnh / Thành phố {regionFilter !== 'all' ? `(${regionFilter})` : '(Cả nước)'}
+            </p>
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => setProvinceFilter('all')}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer transition ${
+                  provinceFilter === 'all'
+                    ? 'bg-[#D65D76] text-white'
+                    : 'bg-white text-[#5D4B52] border border-[#EFE0DC]'
+                }`}
+              >
+                Tất cả tỉnh ({availableProvinces.reduce((s, p) => s + p.count, 0)})
+              </button>
+              {availableProvinces.map((p) => (
+                <button
+                  key={p.province}
+                  type="button"
+                  onClick={() => setProvinceFilter(p.province)}
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer transition ${
+                    provinceFilter === p.province
+                      ? 'bg-[#D65D76] text-white'
+                      : 'bg-white text-[#5D4B52] border border-[#EFE0DC]'
+                  }`}
+                >
+                  {p.province} ({p.count})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Step 3: Tier filter */}
           <div className="flex gap-1.5 flex-wrap">
             <button
               type="button"
@@ -669,10 +788,19 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             ))}
           </div>
 
+          {/* Breadcrumb indicator */}
+          <p className="text-[11px] text-[#7A686E] px-1">
+            Đang hiển thị: <span className="font-bold text-[#3D3136]">{regionFilter === 'all' ? 'Tất cả miền' : regionFilter}</span>
+            {' → '}
+            <span className="font-bold text-[#D65D76]">{provinceFilter === 'all' ? 'Tất cả tỉnh/TP' : provinceFilter}</span>
+            {' · '}
+            <span className="font-bold">{filteredHospitals.length} bệnh viện</span>
+          </p>
+
           <div className="space-y-3">
             {filteredHospitals.length === 0 ? (
               <div className="bg-white rounded-3xl p-6 text-center border border-[#F3E4E0] text-xs text-[#7A686E]">
-                Không tìm thấy bệnh viện phù hợp với từ khóa hoặc khu vực đã chọn.
+                Không tìm thấy bệnh viện phù hợp với bộ lọc hiện tại.
               </div>
             ) : (
               filteredHospitals.map((hosp) => (
@@ -684,7 +812,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-[#8A777D]">
                         <span className="inline-flex items-center gap-0.5 text-[#D65D76]">
-                          <MapPin className="w-3 h-3" /> {hosp.region}
+                          <MapPin className="w-3 h-3" /> {hosp.region} · {hosp.province}
                         </span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
@@ -708,8 +836,35 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     </span>
                   </div>
 
-                  <div className="bg-[#FFF8F2] border border-[#F5E1D0] rounded-2xl px-3 py-2 text-xs text-[#7D4A22]">
-                    <span className="font-bold">Chi phí tham khảo:</span> {hosp.priceReference}
+                  {/* Detailed structured reference pricing box */}
+                  <div className="bg-[#FFF8F2] border border-[#F5E1D0] rounded-2xl p-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#9E521C]">
+                        Giá tham khảo các gói
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#8A6240] border border-[#F1DAC5]">
+                        Cập nhật: {hosp.priceBreakdown.updatedAt}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#5D4B52] space-y-1">
+                      <p>
+                        <span className="font-bold text-[#3D3136]">• Sinh thường:</span>{' '}
+                        {hosp.priceBreakdown.normalBirth}
+                      </p>
+                      <p>
+                        <span className="font-bold text-[#3D3136]">• Sinh mổ:</span>{' '}
+                        {hosp.priceBreakdown.cSection}
+                      </p>
+                      <p>
+                        <span className="font-bold text-[#3D3136]">• Phòng &amp; dịch vụ:</span>{' '}
+                        {hosp.priceBreakdown.extraServices}
+                      </p>
+                    </div>
+                    {hosp.priceBreakdown.promoNote && (
+                      <p className="text-[10px] font-semibold text-[#C84E68] bg-[#FDF0F3] px-2.5 py-1 rounded-xl">
+                        Ưu đãi / Lưu ý gói: {hosp.priceBreakdown.promoNote}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap gap-1">
@@ -735,7 +890,18 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   <div className="text-[11px] text-[#3F7A61] bg-[#EFF7F3] px-3 py-2 rounded-xl">
                     <span className="font-bold">Bảo hiểm áp dụng:</span> {hosp.insuranceSupport}
                   </div>
-                  <p className="text-[11px] text-[#7A686E] italic">{hosp.highlight}</p>
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <p className="text-[11px] text-[#7A686E] italic flex-1">{hosp.highlight}</p>
+                    <a
+                      href={hosp.priceBreakdown.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FAF2EE] hover:bg-[#F3E4DE] text-[#D65D76] text-[10px] font-bold"
+                    >
+                      Trang gốc <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
                 </div>
               ))
             )}

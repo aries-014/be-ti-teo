@@ -1,3 +1,4 @@
+import type { LiveHospitalRatesFeed } from '../data/hospitalPackagesData';
 import type {
   FamilyMember,
   FamilyMessage,
@@ -227,4 +228,10 @@ export function extractRoomMembers(room: FamilyRoomState | null): FamilyMember[]
 export function extractRoomMessages(room: FamilyRoomState | null): FamilyMessage[] {
   if (!room?.messages) return [];
   return Object.values(room.messages).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function fetchLiveHospitalRates(): Promise<LiveHospitalRatesFeed | null> {
+  const data = await rtdbRequest<LiveHospitalRatesFeed | null>('/rooms/_HOSPITAL_RATES_V1.json');
+  if (!data || typeof data !== 'object' || !data.rates) return null;
+  return data;
 }
