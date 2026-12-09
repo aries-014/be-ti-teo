@@ -182,25 +182,37 @@ export function parseShareHash(hash: string): FamilySharedSnapshot | null {
 /** Format a warm Zalo/Messenger text update for family members */
 export function formatFamilySummaryText(
   snapshot: FamilySharedSnapshot,
-  shareUrl?: string
+  shareUrl?: string,
+  lang: 'vi' | 'en' = 'vi'
 ): string {
   const info = computeGestationalInfo(snapshot.inputMode, snapshot.referenceDate);
   const guide = getGuideForWeek(info.week);
   const eddDisplay = formatDisplayDateVi(formatLocalDate(info.eddDate));
+  const isEn = lang === 'en';
+  const compactUrl =
+    shareUrl && shareUrl.includes('#share=') ? PUBLIC_WEB_APP_URL : shareUrl;
 
   const lines: string[] = [
-    `🌸 CẬP NHẬT THAI KỲ — Mẹ ${snapshot.momName} & ${snapshot.babyNickname}`,
-    `• Tuần thai: Tuần ${info.rawWeek} (${info.dayOfWeek} ngày) · Tam cá nguyệt ${info.trimester}`,
-    `• Dự sinh: ${eddDisplay} (còn ${info.daysRemaining} ngày)`,
+    isEn
+      ? `🌸 PREGNANCY UPDATE — ${snapshot.momName} & ${snapshot.babyNickname}`
+      : `🌸 CẬP NHẬT THAI KỲ — Mẹ ${snapshot.momName} & ${snapshot.babyNickname}`,
+    isEn
+      ? `• Week: Week ${info.rawWeek} (${info.dayOfWeek}d) · Trimester ${info.trimester}`
+      : `• Tuần thai: Tuần ${info.rawWeek} (${info.dayOfWeek} ngày) · Tam cá nguyệt ${info.trimester}`,
+    isEn
+      ? `• Due date: ${eddDisplay} (${info.daysRemaining} days left)`
+      : `• Dự sinh: ${eddDisplay} (còn ${info.daysRemaining} ngày)`,
   ];
 
   if (snapshot.permissions.babyGrowth) {
+    const weightStr =
+      guide.weightGrams >= 1000
+        ? `${(guide.weightGrams / 1000).toFixed(2)} kg`
+        : `${guide.weightGrams} g`;
     lines.push(
-      `• Bé tuần này: Cỡ ${guide.fruitName} ${guide.emoji} (~${guide.lengthCm} cm, ${
-        guide.weightGrams >= 1000
-          ? `${(guide.weightGrams / 1000).toFixed(2)} kg`
-          : `${guide.weightGrams} g`
-      })`
+      isEn
+        ? `• Baby size: ${guide.emoji} (~${guide.lengthCm} cm, ${weightStr})`
+        : `• Bé tuần này: Cỡ ${guide.fruitName} ${guide.emoji} (~${guide.lengthCm} cm, ${weightStr})`
     );
   }
 
@@ -209,38 +221,56 @@ export function formatFamilySummaryText(
     const parts: string[] = [];
     if (h.weightKg !== undefined) parts.push(`${h.weightKg} kg`);
     if (h.systolicBp !== undefined && h.diastolicBp !== undefined) {
-      parts.push(`Huyết áp ${h.systolicBp}/${h.diastolicBp} mmHg`);
+      parts.push(`${isEn ? 'BP' : 'Huyết áp'} ${h.systolicBp}/${h.diastolicBp} mmHg`);
     }
     if (parts.length > 0) {
-      lines.push(`• Sức khỏe mẹ (${formatDisplayDateVi(h.date)}): ${parts.join(' · ')}`);
+      lines.push(
+        `• ${isEn ? "Mom's health" : 'Sức khỏe mẹ'} (${formatDisplayDateVi(h.date)}): ${parts.join(' · ')}`
+      );
     }
   }
 
   if (snapshot.permissions.kickAndContractions && snapshot.recentKicks && snapshot.recentKicks.length > 0) {
     const latestKick = snapshot.recentKicks[0];
     lines.push(
-      `• Bé đạp gần nhất: ${latestKick.kickCount} lần trong ${formatDuration(latestKick.durationSeconds)}`
+      isEn
+        ? `• Latest kicks: ${latestKick.kickCount} kicks in ${formatDuration(latestKick.durationSeconds)}`
+        : `• Bé đạp gần nhất: ${latestKick.kickCount} lần trong ${formatDuration(latestKick.durationSeconds)}`
     );
   }
 
   if (snapshot.permissions.scheduleAndBag) {
     if (snapshot.upcomingMilestones && snapshot.upcomingMilestones.length > 0) {
       const m = snapshot.upcomingMilestones[0];
-      lines.push(`• Mốc khám sắp tới: ${m.title} (Tuần ${m.weekFrom}–${m.weekTo})`);
+      lines.push(
+        isEn
+          ? `• Next checkup: Weeks ${m.weekFrom}–${m.weekTo}`
+          : `• Mốc khám sắp tới: ${m.title} (Tuần ${m.weekFrom}–${m.weekTo})`
+      );
     }
     if (snapshot.bagSummary) {
       lines.push(
-        `• Giỏ đồ đi sinh: Đã chuẩn bị ${snapshot.bagSummary.checked}/${snapshot.bagSummary.total} món`
+        isEn
+          ? `• Hospital bag: ${snapshot.bagSummary.checked}/${snapshot.bagSummary.total} items packed`
+          : `• Giỏ đồ đi sinh: Đã chuẩn bị ${snapshot.bagSummary.checked}/${snapshot.bagSummary.total} món`
       );
     }
   }
 
   if (snapshot.familyNote) {
-    lines.push(`💌 Lời nhắn của mẹ: "${snapshot.familyNote}"`);
+    lines.push(
+      isEn
+        ? `💌 Mom's note: "${snapshot.familyNote}"`
+        : `💌 Lời nhắn của mẹ: "${snapshot.familyNote}"`
+    );
   }
 
-  if (shareUrl) {
-    lines.push(`🔗 Xem chi tiết trên ứng dụng Bé Tí Tẹo: ${shareUrl}`);
+  if (compactUrl) {
+    lines.push(
+      isEn
+        ? `🔗 Open Bé Tí Tẹo app: ${compactUrl}`
+        : `🔗 Mở app Bé Tí Tẹo: ${compactUrl}`
+    );
   }
 
   return lines.join('\n');

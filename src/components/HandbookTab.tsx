@@ -38,6 +38,16 @@ import {
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
+import {
+  localizeChecklistItem,
+  localizeFoodCategory,
+  localizeHospitalProvince,
+  localizeHospitalRegion,
+  localizeHospitalTier,
+  localizeInsurance,
+  localizeNutritionItem,
+  localizeVaccine,
+} from '../utils/i18nData';
 import type { ChecklistItem, PregnancyAppState } from '../types/pregnancy';
 
 interface HandbookTabProps {
@@ -82,41 +92,45 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   const filteredNutrition = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return NUTRITION_GUIDE.filter((item) => {
-      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+    return NUTRITION_GUIDE.filter((raw) => {
+      if (categoryFilter !== 'all' && raw.category !== categoryFilter) return false;
+      if (statusFilter !== 'all' && raw.status !== statusFilter) return false;
+      const item = localizeNutritionItem(raw, lang);
       if (!q) return true;
       return (
+        raw.name.toLowerCase().includes(q) ||
         item.name.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q) ||
         item.detail.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         item.nutrients.some((n) => n.toLowerCase().includes(q))
       );
-    });
-  }, [search, categoryFilter, statusFilter]);
+    }).map((raw) => localizeNutritionItem(raw, lang));
+  }, [search, categoryFilter, statusFilter, lang]);
 
   const filteredInsurances = useMemo(() => {
     const q = benefitsSearch.trim().toLowerCase();
-    if (!q) return MATERNITY_INSURANCES;
-    return MATERNITY_INSURANCES.filter((ins) =>
-      [ins.title, ins.badge, ins.whoNeeds, ins.contributionRule, ins.importantNote, ...ins.benefits]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
+    return MATERNITY_INSURANCES.map((ins) => localizeInsurance(ins, lang)).filter((ins) =>
+      !q
+        ? true
+        : [ins.title, ins.badge, ins.whoNeeds, ins.contributionRule, ins.importantNote, ...ins.benefits]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
     );
-  }, [benefitsSearch]);
+  }, [benefitsSearch, lang]);
 
   const filteredVaccines = useMemo(() => {
     const q = benefitsSearch.trim().toLowerCase();
-    if (!q) return MATERNITY_VACCINES;
-    return MATERNITY_VACCINES.filter((vac) =>
-      [vac.name, vac.timingLabel, vac.doses, vac.protection, vac.notes]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
+    return MATERNITY_VACCINES.map((vac) => localizeVaccine(vac, lang)).filter((vac) =>
+      !q
+        ? true
+        : [vac.name, vac.timingLabel, vac.doses, vac.protection, vac.notes]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
     );
-  }, [benefitsSearch]);
+  }, [benefitsSearch, lang]);
 
   const refreshHospitalRates = useCallback(async () => {
     setLoadingRates(true);
@@ -299,7 +313,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
                   }`}
                 >
-                  {cat} ({count})
+                  {localizeFoodCategory(cat, lang)} ({count})
                 </button>
               );
             })}
@@ -461,11 +475,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <section className="space-y-2.5">
               <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5 px-1">
                 <ShieldCheck className="w-4 h-4 text-[#E87A90]" />
-                Các loại bảo hiểm cần đóng &amp; quyền lợi ({filteredInsurances.length})
+                {tr('Các loại bảo hiểm cần đóng & quyền lợi', 'Maternity Insurance & Benefits')} ({filteredInsurances.length})
               </h4>
               {filteredInsurances.length === 0 ? (
                 <p className="bg-white rounded-2xl p-4 text-center text-xs text-[#8A777D] border border-[#F3E4E0]">
-                  Không tìm thấy mục bảo hiểm phù hợp.
+                  {tr('Không tìm thấy mục bảo hiểm phù hợp.', 'No matching insurance items found.')}
                 </p>
               ) : (
                 filteredInsurances.map((ins) => {
@@ -489,10 +503,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-[#6E5C63]">
-                        <span className="font-bold text-[#3D3136]">Đối tượng:</span> {ins.whoNeeds}
+                        <span className="font-bold text-[#3D3136]">{tr('Đối tượng:', 'Who needs it:')}</span> {ins.whoNeeds}
                       </p>
                       <div className="bg-[#FFF9F6] rounded-2xl p-2.5 border border-[#F5E7E3] text-xs text-[#5D4B52]">
-                        <span className="font-bold text-[#B85C38]">Điều kiện đóng:</span>{' '}
+                        <span className="font-bold text-[#B85C38]">{tr('Điều kiện đóng:', 'Eligibility rule:')}</span>{' '}
                         {ins.contributionRule}
                       </div>
                       <ul className="space-y-1 text-xs text-[#5D4B52]">
@@ -504,7 +518,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         ))}
                       </ul>
                       <p className="text-[11px] text-[#7A686E] bg-[#FAF6F4] px-3 py-2 rounded-xl">
-                        <span className="font-bold text-[#3D3136]">Lưu ý:</span> {ins.importantNote}
+                        <span className="font-bold text-[#3D3136]">{tr('Lưu ý:', 'Note:')}</span> {ins.importantNote}
                       </p>
                     </div>
                   );
@@ -518,20 +532,20 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <section className="space-y-2.5">
               <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5 px-1">
                 <Syringe className="w-4 h-4 text-[#7BAE9B]" />
-                Các mũi vắc-xin cần tiêm trong thai kỳ ({filteredVaccines.length})
+                {tr('Các mũi vắc-xin cần tiêm trong thai kỳ', 'Recommended Pregnancy Vaccines')} ({filteredVaccines.length})
               </h4>
               {filteredVaccines.length === 0 ? (
                 <p className="bg-white rounded-2xl p-4 text-center text-xs text-[#8A777D] border border-[#F3E4E0]">
-                  Không tìm thấy mục vắc-xin phù hợp.
+                  {tr('Không tìm thấy mục vắc-xin phù hợp.', 'No matching vaccine items found.')}
                 </p>
               ) : (
                 filteredVaccines.map((vac) => {
                   const statusBadge =
                     vac.status === 'essential'
-                      ? { label: 'Bắt buộc / Chuẩn Bộ Y tế', cls: 'bg-[#FDF0F3] text-[#C84E68]' }
+                      ? { label: tr('Bắt buộc / Chuẩn Bộ Y tế', 'Essential / Guideline'), cls: 'bg-[#FDF0F3] text-[#C84E68]' }
                       : vac.status === 'recommended'
-                        ? { label: 'Khuyến khích tiêm', cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
-                        : { label: 'Tránh khi đang bầu', cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
+                        ? { label: tr('Khuyến khích tiêm', 'Recommended'), cls: 'bg-[#E8F5EE] text-[#3F7A61]' }
+                        : { label: tr('Tránh khi đang bầu', 'Avoid in pregnancy'), cls: 'bg-[#FDECEC] text-[#BA3E3E]' };
                   return (
                     <div
                       key={vac.id}
@@ -656,7 +670,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
                     }`}
                   >
-                    {reg} ({count})
+                    {localizeHospitalRegion(reg, lang)} ({count})
                   </button>
                 );
               })}
@@ -667,7 +681,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <div className="space-y-1.5 bg-[#FFF9F6] p-2.5 rounded-2xl border border-[#F5E7E3]">
             <p className="text-[10px] font-bold uppercase text-[#B85C38] px-1">
               {tr('2. Tab nhỏ Tỉnh / Thành phố', '2. Province / City')}{' '}
-              {regionFilter !== 'all' ? `(${regionFilter})` : tr('(Cả nước)', '(Nationwide)')}
+              {regionFilter !== 'all' ? `(${localizeHospitalRegion(regionFilter, lang)})` : tr('(Cả nước)', '(Nationwide)')}
             </p>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
               <button
@@ -692,7 +706,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       : 'bg-white text-[#5D4B52] border border-[#EFE0DC]'
                   }`}
                 >
-                  {p.province} ({p.count})
+                  {localizeHospitalProvince(p.province, lang)} ({p.count})
                 </button>
               ))}
             </div>
@@ -722,7 +736,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
                 }`}
               >
-                {tier}
+                {localizeHospitalTier(tier, lang)}
               </button>
             ))}
           </div>
@@ -731,11 +745,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           <p className="text-[11px] text-[#7A686E] px-1">
             {tr('Đang hiển thị:', 'Showing:')}{' '}
             <span className="font-bold text-[#3D3136]">
-              {regionFilter === 'all' ? tr('Tất cả miền', 'All regions') : regionFilter}
+              {regionFilter === 'all' ? tr('Tất cả miền', 'All regions') : localizeHospitalRegion(regionFilter, lang)}
             </span>
             {' → '}
             <span className="font-bold text-[#D65D76]">
-              {provinceFilter === 'all' ? tr('Tất cả tỉnh/TP', 'All provinces') : provinceFilter}
+              {provinceFilter === 'all' ? tr('Tất cả tỉnh/TP', 'All provinces') : localizeHospitalProvince(provinceFilter, lang)}
             </span>
             {' · '}
             <span className="font-bold">
@@ -758,7 +772,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-[#8A777D]">
                         <span className="inline-flex items-center gap-0.5 text-[#D65D76]">
-                          <MapPin className="w-3 h-3" /> {hosp.region} · {hosp.province}
+                          <MapPin className="w-3 h-3" /> {localizeHospitalRegion(hosp.region, lang)} ·{' '}
+                          {localizeHospitalProvince(hosp.province, lang)}
                         </span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
@@ -783,7 +798,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                             : 'bg-[#FDF0F3] text-[#C84E68]'
                       }`}
                     >
-                      {hosp.type}
+                      {localizeHospitalTier(hosp.type, lang)}
                     </span>
                   </div>
 
@@ -859,15 +874,21 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
           </div>
 
           <section className="bg-[#FAF6F4] rounded-3xl p-4 border border-[#EFE2DD] space-y-1.5 text-xs text-[#5D4B52]">
-            <h4 className="font-bold text-[#3D3136]">Kinh nghiệm đăng ký sinh &amp; làm hồ sơ sinh</h4>
+            <h4 className="font-bold text-[#3D3136]">
+              {tr('Kinh nghiệm đăng ký sinh & làm hồ sơ sinh', 'Delivery Registration Tips')}
+            </h4>
             <p className="text-[11px] leading-relaxed">
-              • <span className="font-bold">Thời điểm làm hồ sơ sinh:</span> Nên đến khoa Khám thai / Tư vấn của bệnh viện dự kiến sinh từ tuần <span className="font-bold">32–36</span> (hoặc đăng ký sớm từ tuần 12–22 nếu chọn gói thai sản trọn gói ở viện tư để tận dụng các mốc siêu âm 4D/5D).
-            </p>
-            <p className="text-[11px] leading-relaxed">
-              • <span className="font-bold">Chọn mô hình phù hợp:</span> Thai kỳ có bệnh lý nền / nguy cơ cao nên ưu tiên viện công tuyến cuối (Phụ sản TW, Phụ sản HN, TW Huế, Sản – Nhi Đà Nẵng, Từ Dũ, Hùng Vương, Phụ sản Cần Thơ); nếu ưu tiên riêng tư, không chờ đợi và dùng bảo lãnh bảo hiểm sức khỏe, các viện tư nhân/quốc tế rất thuận tiện.
+              •{' '}
+              {tr(
+                'Thời điểm làm hồ sơ sinh: Nên đến khoa Khám thai của bệnh viện dự kiến sinh từ tuần 32–36 (hoặc đăng ký sớm từ tuần 12–22 cho gói trọn gói).',
+                'Best registration window: Visit your planned hospital around Weeks 32–36 (or Weeks 12–22 for full private packages).'
+              )}
             </p>
             <p className="text-[11px] text-[#8A777D] leading-relaxed pt-1">
-              Lưu ý: Mức giá hiển thị chỉ mang tính tham khảo tổng hợp từ các nguồn công khai; chi phí thực tế phụ thuộc vào thời điểm sinh, thai đơn/đôi, sinh thường/mổ, hạng phòng và chương trình ưu đãi từng viện.
+              {tr(
+                'Lưu ý: Mức giá hiển thị mang tính tham khảo tổng hợp từ nguồn công khai của Sở Y tế & bệnh viện; chi phí thực tế phụ thuộc thời điểm sinh, thai đơn/đôi, sinh thường/mổ và hạng phòng.',
+                'Note: Prices are reference estimates from public Vietnam Health Departments & hospital fee schedules and may vary by room tier and delivery mode.'
+              )}
             </p>
           </section>
         </div>
@@ -926,7 +947,9 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   {lang === 'en' ? CATEGORY_LABELS[cat].en : CATEGORY_LABELS[cat].vi}
                 </h4>
                 <div className="space-y-1.5">
-                  {items.map((item) => (
+                  {items.map((rawItem) => {
+                    const item = localizeChecklistItem(rawItem, lang);
+                    return (
                     <div
                       key={item.id}
                       className="flex items-center justify-between gap-2 py-1"
@@ -955,14 +978,15 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onDeleteChecklistItem(item.id)}
-                          aria-label="Xóa món"
+                          aria-label={tr('Xóa món', 'Remove item')}
                           className="p-1 text-[#B09BA3] hover:text-[#D9534F] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             );

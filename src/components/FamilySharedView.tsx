@@ -38,6 +38,7 @@ import {
   uploadRoomPhoto,
 } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
+import { localizeWeeklyGuide } from '../utils/i18nData';
 import { compressImageToDataUrl, triggerPhotoDownload } from '../utils/photoCompression';
 import {
   computeGestationalInfo,
@@ -265,7 +266,7 @@ export const FamilySharedView: React.FC<FamilySharedViewProps> = ({
   }
 
   const info = computeGestationalInfo(snapshot.inputMode, snapshot.referenceDate);
-  const guide = getGuideForWeek(info.week);
+  const guide = localizeWeeklyGuide(getGuideForWeek(info.week), lang);
   const eddStr = formatDisplayDateVi(formatLocalDate(info.eddDate));
   const sharedTimeStr = new Date(snapshot.sharedAt).toLocaleString(
     lang === 'en' ? 'en-US' : 'vi-VN',

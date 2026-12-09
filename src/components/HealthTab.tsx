@@ -27,6 +27,12 @@ import {
   getWeightGainRecommendation,
 } from '../utils/pregnancyCalc';
 import { useAppLanguage } from '../utils/i18n';
+import {
+  localizeBmiCategory,
+  localizeHealthAlert,
+  localizeStageGuideline,
+  localizeSymptom,
+} from '../utils/i18nData';
 
 interface HealthTabProps {
   profile: PregnancyProfile;
@@ -194,7 +200,8 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                   {tr(`Lưu ý tuần ${gestInfo.rawWeek} (WHO & Bộ Y tế VN)`, `Week ${gestInfo.rawWeek} Notes (WHO & MoH)`)}
                 </p>
                 <p className="text-[11px] text-[#567A6C] truncate">
-                  {tr('Năng lượng:', 'Energy:')} {currentStage.energyExtra} · {tr('Canxi:', 'Calcium:')} {currentStage.calciumDaily}
+                  {tr('Năng lượng:', 'Energy:')} {localizeStageGuideline(currentStage, lang).energyExtra} ·{' '}
+                  {tr('Canxi:', 'Calcium:')} {localizeStageGuideline(currentStage, lang).calciumDaily}
                 </p>
               </div>
             </div>
@@ -210,7 +217,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                 {tr('Nhật ký sức khỏe mẹ', "Mom's Health Log")}
               </h2>
               <p className="text-xs text-[#7A686E]">
-                {tr('BMI gốc:', 'Baseline BMI:')} {weightRec.bmi} ({weightRec.categoryLabel}) ·{' '}
+                {tr('BMI gốc:', 'Baseline BMI:')} {weightRec.bmi} ({localizeBmiCategory(weightRec.categoryLabel, lang)}) ·{' '}
                 {tr('Khuyến nghị tăng', 'Target gain')} {weightRec.minTotalKg}–{weightRec.maxTotalKg} kg
               </p>
             </div>
@@ -377,7 +384,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                         : 'bg-[#FAF6F4] border-transparent text-[#6E5C63]'
                     }`}
                   >
-                    {sym}
+                    {sym && localizeSymptom(sym, lang)}
                   </button>
                 );
               })}
@@ -509,7 +516,7 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                         key={sym}
                         className="text-[11px] px-2 py-0.5 rounded-full bg-[#FFF5EE] text-[#A85D3B]"
                       >
-                        {sym}
+                        {localizeSymptom(sym, lang)}
                       </span>
                     ))}
                   </div>
@@ -521,7 +528,9 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                   </p>
                 )}
 
-                {alerts.map((alert) => (
+                {alerts.map((rawAlert) => {
+                  const alert = localizeHealthAlert(rawAlert, lang);
+                  return (
                   <div
                     key={alert.title}
                     className={`rounded-2xl p-2.5 text-xs flex items-start gap-2 ${
@@ -536,7 +545,8 @@ export const HealthTab: React.FC<HealthTabProps> = ({
                       <p className="text-[11px] mt-0.5">{alert.message}</p>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             );
           })
@@ -561,10 +571,11 @@ const StageGuidelinesView: React.FC<StageGuidelinesViewProps> = ({
   selectedStageId,
   onSelectStage,
 }) => {
-  const { tr } = useAppLanguage();
-  const activeStage =
+  const { lang, tr } = useAppLanguage();
+  const activeStageRaw =
     PREGNANCY_STAGE_GUIDELINES.find((s) => s.id === selectedStageId) ??
     PREGNANCY_STAGE_GUIDELINES[0];
+  const activeStage = localizeStageGuideline(activeStageRaw, lang);
   const isCurrent = activeStage.id === currentStageId;
 
   return (

@@ -171,8 +171,8 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
     return snapshot ? buildShareUrl(snapshot) : '';
   }, [activeRoomCode, snapshot]);
   const summaryText = useMemo(
-    () => (snapshot ? formatFamilySummaryText(snapshot, shareUrl) : ''),
-    [snapshot, shareUrl]
+    () => (snapshot ? formatFamilySummaryText(snapshot, shareUrl, lang) : ''),
+    [snapshot, shareUrl, lang]
   );
 
   const refreshRoom = useCallback(

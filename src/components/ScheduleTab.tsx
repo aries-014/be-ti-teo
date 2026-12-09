@@ -23,6 +23,7 @@ import {
   formatLocalDate,
 } from '../utils/pregnancyCalc';
 import { useAppLanguage } from '../utils/i18n';
+import { localizeMilestone, localizeSupplement } from '../utils/i18nData';
 
 interface ScheduleTabProps {
   profile: PregnancyProfile;
@@ -51,7 +52,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   onAddSupplement,
   onDeleteSupplement,
 }) => {
-  const { tr } = useAppLanguage();
+  const { lang, tr } = useAppLanguage();
   const [subTab, setSubTab] = useState<'milestones' | 'supplements'>('milestones');
   const [phaseFilter, setPhaseFilter] = useState<'all' | MilestonePhase>('all');
   const [showAddMilestone, setShowAddMilestone] = useState(false);
@@ -294,7 +295,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </form>
           )}
 
-          {filteredMilestones.map((m) => {
+          {filteredMilestones.map((rawM) => {
+              const m = localizeMilestone(rawM, lang);
               const phase = m.phase ?? 'pregnancy';
               const estStart = formatDisplayDateVi(
                 formatLocalDate(addDays(gestInfo.lmpDate, m.weekFrom * 7))
@@ -476,7 +478,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </form>
           )}
 
-          {supplements.map((sup) => {
+          {supplements.map((rawSup) => {
+            const sup = localizeSupplement(rawSup, lang);
             const done = checkedToday.includes(sup.id);
             const timeEn =
               sup.timeOfDay === 'Sáng'

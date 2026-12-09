@@ -35,6 +35,7 @@ import {
   formatLocalDate,
 } from '../utils/pregnancyCalc';
 import { useAppLanguage } from '../utils/i18n';
+import { localizeExercise } from '../utils/i18nData';
 
 interface BabyTrackerTabProps {
   profile: PregnancyProfile;
@@ -608,15 +609,16 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
   exerciseLogs,
   onToggleExerciseToday,
 }) => {
-  const { tr } = useAppLanguage();
+  const { lang, tr } = useAppLanguage();
   const [trimesterFilter, setTrimesterFilter] = useState<'all' | 1 | 2 | 3>(currentTrimester);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const todayStr = formatLocalDate(new Date());
   const completedToday = exerciseLogs[todayStr] ?? [];
 
-  const selectedExercise = selectedExerciseId
+  const selectedExerciseRaw = selectedExerciseId
     ? PRENATAL_EXERCISES.find((e) => e.id === selectedExerciseId) ?? null
     : null;
+  const selectedExercise = selectedExerciseRaw ? localizeExercise(selectedExerciseRaw, lang) : null;
 
   if (selectedExercise) {
     return (
@@ -631,7 +633,7 @@ const PrenatalExercisesView: React.FC<PrenatalExercisesViewProps> = ({
 
   const filtered = PRENATAL_EXERCISES.filter(
     (ex) => trimesterFilter === 'all' || ex.trimesters.includes(trimesterFilter)
-  );
+  ).map((ex) => localizeExercise(ex, lang));
 
   return (
     <div className="space-y-3.5">
@@ -1094,7 +1096,7 @@ const BellyChart: React.FC<{ points: BellyGrowthRecord[] }> = ({ points }) => {
             {p.bellyCircumferenceCm}
           </text>
           <text x={x} y={height - 4} textAnchor="middle" fontSize="8.5" fill="#9A878E">
-            T{p.week}
+            {tr('T', 'W')}{p.week}
           </text>
         </g>
       ))}

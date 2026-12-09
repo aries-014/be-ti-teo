@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { HOSPITAL_MATERNITY_PACKAGES } from '../data/hospitalPackagesData';
+import { NUTRITION_GUIDE } from '../data/handbookData';
+import { getGuideForWeek } from '../data/weeklyGuide';
 import {
   buildFamilySnapshot,
   buildShareUrl,
@@ -6,7 +9,9 @@ import {
   encodeShareSnapshot,
   formatFamilySummaryText,
   parseShareHash,
+  PUBLIC_WEB_APP_URL,
 } from './familyShare';
+import { localizeNutritionItem, localizeWeeklyGuide } from './i18nData';
 import { createDemoState } from './storage';
 
 describe('familyShare utilities', () => {
@@ -48,6 +53,24 @@ describe('familyShare utilities', () => {
     const msg = formatFamilySummaryText(snapshot, url);
     expect(msg).toContain('Mẹ Minh Thư & Bé Mây');
     expect(msg).toContain('Giỏ đồ đi sinh');
-    expect(msg).toContain('#share=');
+    expect(msg).not.toContain('#share=');
+    expect(msg).toContain(PUBLIC_WEB_APP_URL);
+
+    const roomMsg = formatFamilySummaryText(
+      snapshot,
+      `${PUBLIC_WEB_APP_URL}#room=BTT-9988`,
+      'en'
+    );
+    expect(roomMsg).toContain('PREGNANCY UPDATE');
+    expect(roomMsg).toContain('#room=BTT-9988');
+  });
+
+  it('provides nationwide hospital list and complete English localization helpers', () => {
+    expect(HOSPITAL_MATERNITY_PACKAGES.length).toBeGreaterThanOrEqual(65);
+    const guideEn = localizeWeeklyGuide(getGuideForWeek(24), 'en');
+    expect(guideEn.fruitName).toBe('Ear of Corn');
+
+    const foodEn = localizeNutritionItem(NUTRITION_GUIDE[0], 'en');
+    expect(foodEn.name).toBe('Avocado');
   });
 });

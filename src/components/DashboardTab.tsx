@@ -31,6 +31,13 @@ import {
   GENDER_LABELS,
 } from '../utils/appPreferences';
 import { useAppLanguage } from '../utils/i18n';
+import {
+  localizeBmiCategory,
+  localizeMilestone,
+  localizeSupplement,
+  localizeWarningSign,
+  localizeWeeklyGuide,
+} from '../utils/i18nData';
 import { compressImageFile } from '../utils/imageUpload';
 import {
   computeGestationalInfo,
@@ -74,7 +81,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [isCompressing, setIsCompressing] = useState(false);
   const [zoomPhoto, setZoomPhoto] = useState<UltrasoundPhoto | null>(null);
 
-  const guide = getGuideForWeek(previewWeek);
+  const guide = localizeWeeklyGuide(getGuideForWeek(previewWeek), lang);
   const isCurrentWeek = previewWeek === info.week;
   const genderInfo = GENDER_LABELS[profile.babyGender ?? 'unknown'];
   const activeReminders = buildActiveReminderBanners(state);
@@ -141,12 +148,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       ? Number((latestWeightLog.weightKg - profile.prePregnancyWeightKg).toFixed(1))
       : null;
 
-  const nextMilestone = state.milestones
+  const nextMilestoneRaw = state.milestones
     .filter((m) => !m.completed && m.weekTo >= info.rawWeek)
     .sort((a, b) => a.weekFrom - b.weekFrom)[0];
+  const nextMilestone = nextMilestoneRaw ? localizeMilestone(nextMilestoneRaw, lang) : undefined;
 
   const eddStr = formatDisplayDateVi(formatLocalDate(info.eddDate));
-  const todayFullLabel = new Date().toLocaleDateString('vi-VN', {
+  const todayFullLabel = new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', {
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
@@ -579,7 +587,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </p>
                 <p className="text-[11px] text-[#7A686E] mt-0.5">
                   {tr('Khuyến nghị tuần này:', 'Weekly target:')} +{weightRec.expectedMinAtWeek}–
-                  {weightRec.expectedMaxAtWeek} kg
+                  {weightRec.expectedMaxAtWeek} kg ({localizeBmiCategory(weightRec.categoryLabel, lang)})
                 </p>
               </>
             )}
@@ -603,8 +611,19 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </button>
         </div>
         <div className="space-y-2">
-          {activeSupplements.map((sup) => {
+          {activeSupplements.map((rawSup) => {
+            const sup = localizeSupplement(rawSup, lang);
             const done = checkedSupplements.includes(sup.id);
+            const timeLabel =
+              lang === 'en'
+                ? sup.timeOfDay === 'Sáng'
+                  ? 'Morning'
+                  : sup.timeOfDay === 'Trưa'
+                    ? 'Afternoon'
+                    : sup.timeOfDay === 'Tối'
+                      ? 'Evening'
+                      : 'Anytime'
+                : sup.timeOfDay;
             return (
               <button
                 key={sup.id}
@@ -634,7 +653,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#7A686E] border border-[#EFE2DD] shrink-0 ml-2">
-                  {sup.timeOfDay}
+                  {timeLabel}
                 </span>
               </button>
             );
@@ -684,7 +703,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             {EMERGENCY_WARNING_SIGNS.map((sign) => (
               <p key={sign} className="text-xs text-[#5D3D3D] flex items-start gap-2">
                 <span className="text-[#D9534F] mt-0.5">•</span>
-                <span>{sign}</span>
+                <span>{localizeWarningSign(sign, lang)}</span>
               </p>
             ))}
             <p className="text-[11px] text-[#8A6868] pt-1 italic">
