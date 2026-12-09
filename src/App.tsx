@@ -17,6 +17,7 @@ import { HandbookTab } from './components/HandbookTab';
 import { HealthTab } from './components/HealthTab';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ScheduleTab } from './components/ScheduleTab';
+import { SettingsTab } from './components/SettingsTab';
 import type {
   AppSettings,
   BellyGrowthRecord,
@@ -53,9 +54,10 @@ import {
   saveAppState,
 } from './utils/storage';
 
-type TabId = 'overview' | 'health' | 'tracker' | 'schedule' | 'family' | 'handbook';
+type NavTabId = 'overview' | 'health' | 'tracker' | 'schedule' | 'family' | 'handbook';
+type TabId = NavTabId | 'settings';
 
-const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const NAV_ITEMS: { id: NavTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Tổng quan', icon: Home },
   { id: 'health', label: 'Sức khỏe', icon: HeartPulse },
   { id: 'tracker', label: 'Bé yêu', icon: Footprints },
@@ -67,7 +69,7 @@ const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ classNa
 export function App() {
   const [state, setState] = useState<PregnancyAppState>(() => loadAppState());
   const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [requestedHandbookTab, setRequestedHandbookTab] = useState<'settings' | null>(null);
+  const [previousTab, setPreviousTab] = useState<NavTabId>('overview');
   const [editingProfile, setEditingProfile] = useState(false);
   const [sharedFromUrl, setSharedFromUrl] = useState<FamilySharedSnapshot | null>(() =>
     typeof window !== 'undefined' ? parseShareHash(window.location.hash) : null
@@ -535,10 +537,18 @@ export function App() {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('handbook');
-                setRequestedHandbookTab('settings');
+                if (activeTab !== 'settings') {
+                  setPreviousTab(activeTab);
+                  setActiveTab('settings');
+                } else {
+                  setActiveTab(previousTab);
+                }
               }}
-              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full bg-[#EFF7F3] text-[#3F7A61] hover:bg-[#E1EFE8] transition cursor-pointer"
+              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full transition cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'bg-[#3F7A61] text-white shadow-xs'
+                  : 'bg-[#EFF7F3] text-[#3F7A61] hover:bg-[#E1EFE8]'
+              }`}
             >
               <Settings className="w-3.5 h-3.5" />
               <span>{activeAppSettings.language === 'en' ? 'Settings' : 'Cài đặt'}</span>
@@ -622,13 +632,17 @@ export function App() {
           {activeTab === 'handbook' && (
             <HandbookTab
               state={state}
-              profile={profile}
-              appSettings={activeAppSettings}
-              requestedSubTab={requestedHandbookTab}
-              onConsumeRequestedSubTab={() => setRequestedHandbookTab(null)}
               onToggleChecklist={handleToggleChecklist}
               onAddChecklistItem={handleAddChecklistItem}
               onDeleteChecklistItem={handleDeleteChecklistItem}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsTab
+              state={state}
+              profile={profile}
+              appSettings={activeAppSettings}
               onUpdateProfile={handleSaveProfile}
               onUpdateAppSettings={handleUpdateAppSettings}
               onActivatePremium={handleActivatePremium}
@@ -636,6 +650,7 @@ export function App() {
               onImportState={(next) => setState(next)}
               onLoadDemo={handleLoadDemo}
               onResetAll={handleResetAll}
+              onBack={() => setActiveTab(previousTab)}
             />
           )}
         </main>

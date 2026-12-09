@@ -20,8 +20,18 @@ describe('appPreferences & reminders', () => {
       'lavender-calm',
     ]);
     expect(Object.keys(GENDER_LABELS)).toEqual(['unknown', 'girl', 'boy']);
-    expect(UI_COPY.vi.handbookTabs.settings).toBe('Cài đặt');
-    expect(UI_COPY.en.handbookTabs.settings).toBe('Settings');
+    expect(Object.keys(UI_COPY.vi.handbookTabs)).toEqual([
+      'nutrition',
+      'benefits',
+      'hospitals',
+      'bag',
+    ]);
+    expect(Object.keys(UI_COPY.en.handbookTabs)).toEqual([
+      'nutrition',
+      'benefits',
+      'hospitals',
+      'bag',
+    ]);
     expect(createInitialState(null).premiumPackage?.isPremium).toBe(false);
   });
 
