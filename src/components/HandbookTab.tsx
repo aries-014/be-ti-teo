@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Apple,
   ArrowRight,
@@ -66,8 +66,7 @@ import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
 import { computeGestationalInfo } from '../utils/pregnancyCalc';
 import {
-  setPrenatalAudioVolume,
-  startPrenatalAudio,
+  getOrCreateTrackWavUrl,
   stopPrenatalAudio,
 } from '../utils/prenatalAudio';
 import {
@@ -114,11 +113,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
   const [prenatalView, setPrenatalView] = useState<'guides' | 'music'>('guides');
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-  const [musicVolume, setMusicVolume] = useState<number>(0.55);
+  const [musicVolume, setMusicVolume] = useState<number>(0.7);
   const [musicTimerMin, setMusicTimerMin] = useState<number>(10);
   const [musicGenreFilter, setMusicGenreFilter] = useState<'all' | MusicGenreFilter>('all');
   const [musicSearch, setMusicSearch] = useState('');
   const [audioError, setAudioError] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const sleepTimerRef = useRef<number | null>(null);
   const [nameGenderFilter, setNameGenderFilter] = useState<'all' | 'girl' | 'boy' | 'nickname'>('all');
   const [nameElementFilter, setNameElementFilter] = useState<'all' | NameElement>('all');
   const [nameSurname, setNameSurname] = useState('');
@@ -185,11 +186,22 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     return filteredNames.slice(0, 6);
   }, [filteredNames, showAllNames, nameSearch, showFavoritesOnly]);
 
+  const clearSleepTimer = useCallback(() => {
+    if (sleepTimerRef.current !== null) {
+      window.clearTimeout(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
+      clearSleepTimer();
       stopPrenatalAudio();
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
     };
-  }, []);
+  }, [clearSleepTimer]);
 
   const filteredMusicTracks = useMemo(() => {
     const q = musicSearch.trim().toLowerCase();
@@ -230,53 +242,86 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     [playingTrackId]
   );
 
+  const playTrackNow = useCallback(
+    (track: PrenatalMusicTrack) => {
+      setAudioError(null);
+      clearSleepTimer();
+      const el = audioRef.current;
+      if (!el) return;
+      try {
+        const wavUrl = getOrCreateTrackWavUrl(track.engineId);
+        el.src = wavUrl;
+        el.loop = true;
+        el.volume = Math.max(0.05, Math.min(1, musicVolume));
+        el.currentTime = 0;
+        setPlayingTrackId(track.id);
+        const playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err: unknown) => {
+            const name = err instanceof Error ? err.name : '';
+            if (name === 'AbortError') return;
+            setAudioError(
+              tr(
+                'Trình duyệt đang chặn tự phát — hãy nhấn nút Play trên thanh phát bên dưới.',
+                'Playback paused by browser — tap Play on the audio bar below.'
+              )
+            );
+          });
+        }
+        if (musicTimerMin > 0) {
+          sleepTimerRef.current = window.setTimeout(() => {
+            el.pause();
+            el.currentTime = 0;
+            setPlayingTrackId(null);
+          }, musicTimerMin * 60 * 1000);
+        }
+      } catch {
+        setPlayingTrackId(null);
+        setAudioError(
+          tr(
+            'Thiết bị hiện tại chưa hỗ trợ phát âm thanh.',
+            'Audio playback is unavailable on this device.'
+          )
+        );
+      }
+    },
+    [clearSleepTimer, musicVolume, musicTimerMin, tr]
+  );
+
   const handleStopMusic = useCallback(() => {
+    clearSleepTimer();
     stopPrenatalAudio();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     setPlayingTrackId(null);
-  }, []);
+  }, [clearSleepTimer]);
 
   const handleNextTrack = useCallback(() => {
     const list = filteredMusicTracks.length > 0 ? filteredMusicTracks : PRENATAL_MUSIC_TRACKS;
     if (list.length === 0) return;
     const idx = list.findIndex((t) => t.id === playingTrackId);
     const next = list[(idx + 1) % list.length];
-    const ok = startPrenatalAudio(next.engineId, musicVolume, musicTimerMin, () => {
-      setPlayingTrackId(null);
-    });
-    if (ok) {
-      setAudioError(null);
-      setPlayingTrackId(next.id);
-    }
-  }, [filteredMusicTracks, playingTrackId, musicVolume, musicTimerMin]);
+    playTrackNow(next);
+  }, [filteredMusicTracks, playingTrackId, playTrackNow]);
 
   const handleToggleTrack = useCallback(
     (track: PrenatalMusicTrack) => {
-      setAudioError(null);
       if (playingTrackId === track.id) {
-        stopPrenatalAudio();
-        setPlayingTrackId(null);
+        handleStopMusic();
         return;
       }
-      const ok = startPrenatalAudio(track.engineId, musicVolume, musicTimerMin, () => {
-        setPlayingTrackId(null);
-      });
-      if (!ok) {
-        setAudioError(
-          tr(
-            'Thiết bị hiện tại chưa hỗ trợ phát âm thanh Web Audio.',
-            'Web Audio playback is unavailable on this device.'
-          )
-        );
-        return;
-      }
-      setPlayingTrackId(track.id);
+      playTrackNow(track);
     },
-    [playingTrackId, musicVolume, musicTimerMin, tr]
+    [playingTrackId, handleStopMusic, playTrackNow]
   );
 
   const handleMusicVolumeChange = useCallback((val: number) => {
     setMusicVolume(val);
-    setPrenatalAudioVolume(val);
+    if (audioRef.current) {
+      audioRef.current.volume = Math.max(0.05, Math.min(1, val));
+    }
   }, []);
 
   const filteredNutrition = useMemo(() => {
@@ -782,17 +827,22 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             </div>
           </div>
 
-          {activeTrack && (
-            <div className="bg-[#EFF7F3] border border-[#CBE5D8] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          {/* Persistent HTMLAudioElement so user-gesture playback works across mobile/iOS/Android */}
+          <div
+            className={`bg-[#EFF7F3] border border-[#CBE5D8] rounded-2xl px-3.5 py-2.5 space-y-2 ${
+              activeTrack ? 'block' : 'hidden'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 flex items-center gap-2">
                 <Disc3 className="w-4 h-4 text-[#3F7A61] animate-spin shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold text-[#2F5F4B] truncate">
                     {tr('Đang phát:', 'Now playing:')}{' '}
-                    {lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi}
+                    {activeTrack ? (lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi) : ''}
                   </p>
                   <p className="text-[10px] text-[#4E7A68]">
-                    {activeTrack.bpmLabel} ·{' '}
+                    {activeTrack?.bpmLabel ?? ''} ·{' '}
                     {musicTimerMin > 0
                       ? tr(`Tự tắt sau ${musicTimerMin} phút`, `Auto-stop ${musicTimerMin}m`)
                       : tr('Phát liên tục', 'Continuous')}
@@ -818,7 +868,19 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </button>
               </div>
             </div>
-          )}
+            <audio
+              ref={audioRef}
+              controls
+              loop
+              preload="auto"
+              onError={() =>
+                setAudioError(
+                  tr('Không thể giải mã tệp âm thanh trên thiết bị.', 'Unable to decode audio.')
+                )
+              }
+              className="w-full h-9 rounded-xl"
+            />
+          </div>
 
           {prenatalView === 'music' ? (
             <div className="space-y-3">

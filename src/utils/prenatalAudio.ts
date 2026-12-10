@@ -26,10 +26,12 @@ type InstrumentProfile = 'harp' | 'violin' | 'piano' | 'flute' | 'womb';
 
 interface MelodyPattern {
   profile: InstrumentProfile;
-  stepMs: number;
-  notes: readonly string[]; // Note names like 'C4', 'Eb4', 'F#4', or '-' for rest
+  stepSec: number;
+  notes: readonly string[];
   bassCycle?: readonly string[];
 }
+
+const SAMPLE_RATE = 22050;
 
 const NOTE_FREQ: Record<string, number> = {
   A2: 110.0, Bb2: 116.54, B2: 123.47,
@@ -42,31 +44,31 @@ const MELODIES: Record<Exclude<PrenatalTrackEngineId, 'rain-stream' | 'ocean-bre
   // === DÂN CA RU CON & NGŨ CUNG VIỆT NAM ===
   'ru-con-nam-bo': {
     profile: 'flute',
-    stepMs: 680,
+    stepSec: 0.62,
     notes: ['G4', 'A4', 'C5', 'A4', 'G4', 'E4', 'D4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'C4', '-', 'D4'],
     bassCycle: ['C3', 'G3', 'A3', 'G3'],
   },
   'ru-con-bac-bo': {
     profile: 'harp',
-    stepMs: 640,
+    stepSec: 0.58,
     notes: ['D4', 'G4', 'A4', 'G4', 'E4', 'D4', 'C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'A4', 'G4', 'E4', 'D4'],
     bassCycle: ['G3', 'D3', 'C3', 'G3'],
   },
   'beo-dat-may-troi': {
     profile: 'flute',
-    stepMs: 740,
+    stepSec: 0.68,
     notes: ['E4', 'G4', 'A4', 'C5', 'A4', 'G4', 'E4', 'D4', 'E4', 'G4', 'E4', 'D4', 'C4', 'D4', 'E4', '-'],
     bassCycle: ['A3', 'E3', 'G3', 'C3'],
   },
   'ly-cay-bong': {
     profile: 'harp',
-    stepMs: 560,
+    stepSec: 0.52,
     notes: ['C4', 'E4', 'G4', 'G4', 'A4', 'G4', 'E4', 'D4', 'C4', 'D4', 'E4', 'G4', 'E4', 'D4', 'C4', '-'],
     bassCycle: ['C3', 'F3', 'G3', 'C3'],
   },
   'hue-dan-bau': {
     profile: 'flute',
-    stepMs: 780,
+    stepSec: 0.72,
     notes: ['D4', 'F4', 'G4', 'A4', 'G4', 'F4', 'D4', 'C4', 'D4', 'G4', 'A4', 'C5', 'A4', 'G4', 'F4', 'D4'],
     bassCycle: ['D3', 'A3', 'G3', 'D3'],
   },
@@ -74,37 +76,37 @@ const MELODIES: Record<Exclude<PrenatalTrackEngineId, 'rain-stream' | 'ocean-bre
   // === TUYỂN TẬP MOZART ===
   'mozart-twinkle': {
     profile: 'piano',
-    stepMs: 540,
+    stepSec: 0.5,
     notes: ['C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4', '-', 'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4', '-'],
     bassCycle: ['C3', 'F3', 'G3', 'C3'],
   },
   'mozart-k448': {
     profile: 'piano',
-    stepMs: 520,
+    stepSec: 0.48,
     notes: ['D4', 'F#4', 'A4', 'D5', 'A4', 'F#4', 'G4', 'B4', 'D5', 'B4', 'A4', 'G4', 'F#4', 'A4', 'E4', 'D4'],
     bassCycle: ['D3', 'G3', 'A3', 'D3'],
   },
   'mozart-nachtmusik': {
     profile: 'violin',
-    stepMs: 600,
+    stepSec: 0.56,
     notes: ['C4', 'E4', 'G4', 'E4', 'F4', 'A4', 'G4', '-', 'E4', 'G4', 'C5', 'B4', 'A4', 'G4', 'F4', 'E4'],
     bassCycle: ['C3', 'F3', 'G3', 'C3'],
   },
   'mozart-clarinet-adagio': {
     profile: 'flute',
-    stepMs: 760,
+    stepSec: 0.68,
     notes: ['A4', 'G4', 'F#4', 'D4', 'E4', 'F#4', 'G4', 'E4', 'F#4', 'A4', 'D5', 'C#5', 'B4', 'A4', 'G4', 'F#4'],
     bassCycle: ['D3', 'A3', 'G3', 'D3'],
   },
   'mozart-k467': {
     profile: 'piano',
-    stepMs: 650,
+    stepSec: 0.6,
     notes: ['F4', 'A4', 'C5', 'A4', 'Bb4', 'G4', 'E4', 'C4', 'F4', 'A4', 'C5', 'D5', 'C5', 'Bb4', 'A4', 'G4'],
     bassCycle: ['F3', 'Bb3', 'C3', 'F3'],
   },
   'mozart-lullaby': {
     profile: 'harp',
-    stepMs: 660,
+    stepSec: 0.6,
     notes: ['G4', 'E4', 'E4', 'F4', 'D4', 'D4', 'C4', 'E4', 'G4', 'C5', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4'],
     bassCycle: ['C3', 'G3', 'F3', 'C3'],
   },
@@ -112,39 +114,37 @@ const MELODIES: Record<Exclude<PrenatalTrackEngineId, 'rain-stream' | 'ocean-bre
   // === TUYỂN TẬP VIOLIN & NHẠC DÂY ===
   'violin-vivaldi-spring': {
     profile: 'violin',
-    stepMs: 620,
-    notes: ['E4', 'G#4', 'B4', 'B4', 'A4', 'G#4', 'F#4', 'E4', 'E4', 'A4', 'B4', 'C#5', 'B4', 'A4', 'G#4', 'E4'].map((n) =>
-      n === 'G#4' ? 'Ab4' : n === 'C#5' ? 'C#5' : n
-    ),
+    stepSec: 0.58,
+    notes: ['E4', 'Ab4', 'B4', 'B4', 'A4', 'Ab4', 'F#4', 'E4', 'E4', 'A4', 'B4', 'C#5', 'B4', 'A4', 'Ab4', 'E4'],
     bassCycle: ['E3', 'A3', 'B3', 'E3'],
   },
   'violin-ave-maria': {
     profile: 'violin',
-    stepMs: 780,
+    stepSec: 0.72,
     notes: ['C4', 'D4', 'E4', 'G4', 'F4', 'E4', 'D4', 'C4', 'A4', 'G4', 'F4', 'E4', 'D4', 'E4', 'C4', '-'],
     bassCycle: ['C3', 'F3', 'G3', 'C3'],
   },
   'violin-canon-d': {
     profile: 'violin',
-    stepMs: 680,
+    stepSec: 0.62,
     notes: ['F#5', 'E5', 'D5', 'C#5', 'B4', 'A4', 'B4', 'C#5', 'D5', 'C#5', 'B4', 'A4', 'G4', 'F#4', 'G4', 'E4'],
-    bassCycle: ['D3', 'A2', 'B2', 'F#3', 'G3', 'D3', 'G3', 'A3'],
+    bassCycle: ['D3', 'A2', 'B2', 'F#3'],
   },
   'violin-bach-air': {
     profile: 'violin',
-    stepMs: 820,
+    stepSec: 0.74,
     notes: ['E4', 'F#4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F#4', 'E4', 'D4', 'C4', 'B3', 'C4', 'D4', 'E4', '-'],
     bassCycle: ['C3', 'B2', 'A2', 'G3'],
   },
   'violin-thais': {
     profile: 'violin',
-    stepMs: 750,
+    stepSec: 0.68,
     notes: ['F#4', 'A4', 'D5', 'F#5', 'E5', 'D5', 'B4', 'A4', 'G4', 'B4', 'E5', 'D5', 'C#5', 'A4', 'F#4', '-'],
     bassCycle: ['D3', 'G3', 'A3', 'D3'],
   },
   'violin-traumerei': {
     profile: 'violin',
-    stepMs: 720,
+    stepSec: 0.66,
     notes: ['C4', 'F4', 'E4', 'F4', 'A4', 'C5', 'F5', 'D5', 'C5', 'Bb4', 'A4', 'G4', 'A4', 'F4', 'E4', 'F4'],
     bassCycle: ['F3', 'Bb3', 'C3', 'F3'],
   },
@@ -152,306 +152,305 @@ const MELODIES: Record<Exclude<PrenatalTrackEngineId, 'rain-stream' | 'ocean-bre
   // === HÁT RU QUỐC TẾ & THƯ GIÃN ===
   'brahms-lullaby': {
     profile: 'harp',
-    stepMs: 640,
+    stepSec: 0.58,
     notes: ['E4', 'E4', 'G4', 'E4', 'E4', 'G4', 'E4', 'G4', 'C5', 'B4', 'A4', 'A4', 'G4', 'D4', 'E4', 'F4'],
     bassCycle: ['C3', 'G3', 'F3', 'C3'],
   },
   'debussy-clair': {
     profile: 'piano',
-    stepMs: 760,
-    notes: ['F4', 'Db4' in NOTE_FREQ ? 'Db4' : 'C#4', 'Eb4', 'C#4', 'C4', 'Bb3', 'Ab3', 'Bb3', 'C4', 'Eb4', 'F4', 'Ab4', 'F4', 'Eb4', 'C#4', 'C4'],
+    stepSec: 0.7,
+    notes: ['F4', 'C#4', 'Eb4', 'C#4', 'C4', 'Bb3', 'Ab3', 'Bb3', 'C4', 'Eb4', 'F4', 'Ab4', 'F4', 'Eb4', 'C#4', 'C4'],
     bassCycle: ['F3', 'Bb3', 'Eb3', 'Ab3'],
   },
   'womb-harmony': {
     profile: 'womb',
-    stepMs: 920,
-    notes: ['A2', 'A2', 'E3', 'A2', 'D3', 'A2'],
+    stepSec: 0.96,
+    notes: ['A2', 'A2', 'A2', 'A2', 'A2', 'A2', 'A2', 'A2'],
   },
 };
 
-interface ActivePlayback {
-  ctx: AudioContext;
-  masterGain: GainNode;
-  stepTimer: number | null;
-  stopTimer: number | null;
-  noiseSource: AudioBufferSourceNode | null;
-  lfoOsc: OscillatorNode | null;
-}
-
-let activePlayback: ActivePlayback | null = null;
-
-function createAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const Ctor =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  return new Ctor();
-}
-
-function playProfileNote(
-  ctx: AudioContext,
-  dest: AudioNode,
+function renderInstrumentNote(
+  buffer: Float32Array,
+  startSample: number,
+  durSamples: number,
   freq: number,
-  durationSec: number,
   profile: InstrumentProfile,
-  isBass = false
+  amp: number
 ): void {
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const env = ctx.createGain();
+  const len = buffer.length;
+  const twoPi = Math.PI * 2;
+  const attackSamples =
+    profile === 'violin'
+      ? Math.min(durSamples * 0.25, Math.floor(0.14 * SAMPLE_RATE))
+      : profile === 'flute'
+        ? Math.min(durSamples * 0.2, Math.floor(0.09 * SAMPLE_RATE))
+        : Math.floor(0.018 * SAMPLE_RATE);
 
-  if (isBass || profile === 'womb') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.exponentialRampToValueAtTime(profile === 'womb' ? 0.24 : 0.13, now + 0.08);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-    osc.connect(env);
-    env.connect(dest);
-    osc.start(now);
-    osc.stop(now + durationSec + 0.06);
-    return;
+  for (let i = 0; i < durSamples; i++) {
+    const idx = (startSample + i) % len;
+    const t = i / SAMPLE_RATE;
+    const normT = i / durSamples;
+
+    let env = 1;
+    if (i < attackSamples) {
+      env = i / Math.max(1, attackSamples);
+    } else if (profile === 'piano' || profile === 'harp') {
+      env = Math.exp(-3.4 * (normT - attackSamples / durSamples));
+    } else {
+      const releaseStart = 0.75;
+      if (normT > releaseStart) {
+        env = Math.max(0, 1 - (normT - releaseStart) / (1 - releaseStart));
+      }
+    }
+
+    let sample = 0;
+    if (profile === 'violin') {
+      const vib = 1 + 0.0038 * Math.sin(twoPi * 5.4 * t);
+      const w = twoPi * freq * vib * t;
+      sample =
+        0.62 * Math.sin(w) +
+        0.28 * Math.sin(2 * w) +
+        0.14 * Math.sin(3 * w) +
+        0.06 * Math.sin(4 * w);
+    } else if (profile === 'flute') {
+      const vib = 1 + 0.0028 * Math.sin(twoPi * 4.5 * t);
+      const w = twoPi * freq * vib * t;
+      sample = 0.8 * Math.sin(w) + 0.16 * Math.sin(2 * w) + 0.04 * Math.sin(3 * w);
+    } else if (profile === 'piano') {
+      const w = twoPi * freq * t;
+      sample =
+        0.72 * Math.sin(w) +
+        0.24 * Math.sin(2 * w) * Math.exp(-2.5 * t) +
+        0.1 * Math.sin(3 * w) * Math.exp(-4.0 * t);
+    } else {
+      // harp / music box
+      const w = twoPi * freq * t;
+      sample = 0.78 * Math.sin(w) + 0.2 * Math.sin(2 * w) + 0.05 * Math.sin(3 * w);
+    }
+
+    buffer[idx] += sample * env * amp;
   }
-
-  if (profile === 'violin') {
-    // Warm bowed string: filtered sawtooth + gentle sine body + subtle vibrato
-    const bodyOsc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    bodyOsc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    bodyOsc.frequency.setValueAtTime(freq, now);
-
-    const vibrato = ctx.createOscillator();
-    const vibDepth = ctx.createGain();
-    vibrato.frequency.value = 5.2;
-    vibDepth.gain.value = 2.6;
-    vibrato.connect(vibDepth);
-    vibDepth.connect(osc.frequency);
-    vibDepth.connect(bodyOsc.frequency);
-
-    const stringFilter = ctx.createBiquadFilter();
-    stringFilter.type = 'lowpass';
-    stringFilter.frequency.value = 920;
-
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(0.14, now + 0.18);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-    osc.connect(stringFilter);
-    bodyOsc.connect(stringFilter);
-    stringFilter.connect(env);
-    env.connect(dest);
-
-    osc.start(now);
-    bodyOsc.start(now);
-    vibrato.start(now);
-    osc.stop(now + durationSec + 0.06);
-    bodyOsc.stop(now + durationSec + 0.06);
-    vibrato.stop(now + durationSec + 0.06);
-    return;
-  }
-
-  if (profile === 'flute') {
-    osc.type = 'sine';
-    const overtone = ctx.createOscillator();
-    overtone.type = 'triangle';
-    const overtoneGain = ctx.createGain();
-    overtoneGain.gain.value = 0.22;
-
-    osc.frequency.setValueAtTime(freq, now);
-    overtone.frequency.setValueAtTime(freq * 2, now);
-
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(0.2, now + 0.14);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-    osc.connect(env);
-    overtone.connect(overtoneGain);
-    overtoneGain.connect(env);
-    env.connect(dest);
-
-    osc.start(now);
-    overtone.start(now);
-    osc.stop(now + durationSec + 0.06);
-    overtone.stop(now + durationSec + 0.06);
-    return;
-  }
-
-  if (profile === 'piano') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(0.22, now + 0.03);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.15);
-    osc.connect(env);
-    env.connect(dest);
-    osc.start(now);
-    osc.stop(now + durationSec * 1.2 + 0.06);
-    return;
-  }
-
-  // harp / lullaby music box
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, now);
-  env.gain.setValueAtTime(0.0001, now);
-  env.gain.linearRampToValueAtTime(0.22, now + 0.04);
-  env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.3);
-  osc.connect(env);
-  env.connect(dest);
-  osc.start(now);
-  osc.stop(now + durationSec * 1.35 + 0.06);
 }
 
-function startAmbientNoise(
-  ctx: AudioContext,
-  dest: AudioNode,
-  mode: 'rain-stream' | 'ocean-breath'
-): { noiseSource: AudioBufferSourceNode; lfoOsc: OscillatorNode | null } {
-  const bufferSize = ctx.sampleRate * 3;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let lastOut = 0;
-  for (let i = 0; i < bufferSize; i++) {
-    const white = Math.random() * 2 - 1;
-    data[i] = (lastOut + 0.025 * white) / 1.025;
-    lastOut = data[i];
-    data[i] *= 2.8;
+/** Synthesizes seamless PCM float samples (-1..1) for any track engine. */
+export function synthesizePrenatalSamples(engineId: PrenatalTrackEngineId): Float32Array {
+  if (engineId === 'rain-stream') {
+    const totalSamples = SAMPLE_RATE * 10;
+    const buf = new Float32Array(totalSamples);
+    let seed = 1337;
+    let brown = 0;
+    for (let i = 0; i < totalSamples; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const white = (seed / 0xffffffff) * 2 - 1;
+      brown = (brown + 0.04 * white) / 1.04;
+      const crossFade = 0.85 + 0.15 * Math.sin((Math.PI * 2 * i) / totalSamples);
+      buf[i] = brown * 2.2 * crossFade;
+    }
+    return normalizeAudioBuffer(buf, 0.72);
   }
 
-  const noiseSource = ctx.createBufferSource();
-  noiseSource.buffer = buffer;
-  noiseSource.loop = true;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = mode === 'rain-stream' ? 680 : 420;
-
-  const modGain = ctx.createGain();
-  modGain.gain.value = mode === 'rain-stream' ? 0.35 : 0.28;
-
-  let lfoOsc: OscillatorNode | null = null;
-  if (mode === 'ocean-breath') {
-    lfoOsc = ctx.createOscillator();
-    const lfoDepth = ctx.createGain();
-    lfoOsc.type = 'sine';
-    lfoOsc.frequency.value = 0.08;
-    lfoDepth.gain.value = 0.16;
-    lfoOsc.connect(lfoDepth);
-    lfoDepth.connect(modGain.gain);
-    lfoOsc.start();
+  if (engineId === 'ocean-breath') {
+    const totalSamples = SAMPLE_RATE * 14; // 14s 4-4-6 breath wave cycle
+    const buf = new Float32Array(totalSamples);
+    let seed = 4242;
+    let brown = 0;
+    for (let i = 0; i < totalSamples; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const white = (seed / 0xffffffff) * 2 - 1;
+      brown = (brown + 0.03 * white) / 1.03;
+      const phase = (i / totalSamples) * Math.PI * 2;
+      const waveEnv = 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(phase));
+      buf[i] = brown * 2.4 * waveEnv;
+    }
+    return normalizeAudioBuffer(buf, 0.74);
   }
 
-  noiseSource.connect(filter);
-  filter.connect(modGain);
-  modGain.connect(dest);
-  noiseSource.start();
+  const pattern = MELODIES[engineId];
+  if (pattern.profile === 'womb') {
+    // 8 cycles of ~62 BPM double lub-dub maternal heartbeat + warm pad
+    const beatSamples = Math.floor(pattern.stepSec * SAMPLE_RATE);
+    const totalSamples = beatSamples * pattern.notes.length;
+    const buf = new Float32Array(totalSamples);
+    for (let b = 0; b < pattern.notes.length; b++) {
+      const baseIdx = b * beatSamples;
+      const dubIdx = baseIdx + Math.floor(0.24 * SAMPLE_RATE);
+      for (let i = 0; i < Math.floor(0.18 * SAMPLE_RATE); i++) {
+        const t = i / SAMPLE_RATE;
+        const env = Math.sin((Math.PI * i) / (0.18 * SAMPLE_RATE));
+        const thump = Math.sin(Math.PI * 2 * 56 * t) * 0.7 + Math.sin(Math.PI * 2 * 85 * t) * 0.3;
+        buf[(baseIdx + i) % totalSamples] += thump * env * 0.65;
+        buf[(dubIdx + i) % totalSamples] += thump * env * 0.45;
+      }
+    }
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / SAMPLE_RATE;
+      buf[i] += 0.14 * Math.sin(Math.PI * 2 * 110 * t) + 0.08 * Math.sin(Math.PI * 2 * 164.81 * t);
+    }
+    return normalizeAudioBuffer(buf, 0.76);
+  }
 
-  return { noiseSource, lfoOsc };
+  const stepSamples = Math.floor(pattern.stepSec * SAMPLE_RATE);
+  const totalSamples = stepSamples * pattern.notes.length;
+  const buf = new Float32Array(totalSamples);
+
+  pattern.notes.forEach((noteName, stepIdx) => {
+    const startSample = stepIdx * stepSamples;
+    const freq = NOTE_FREQ[noteName];
+    if (freq) {
+      const noteLen = Math.floor(stepSamples * 1.45);
+      renderInstrumentNote(buf, startSample, noteLen, freq, pattern.profile, 0.48);
+    }
+
+    if (pattern.bassCycle && stepIdx % 4 === 0) {
+      const bassNote = pattern.bassCycle[Math.floor(stepIdx / 4) % pattern.bassCycle.length];
+      const bassFreq = NOTE_FREQ[bassNote];
+      if (bassFreq) {
+        const bassLen = stepSamples * 4;
+        renderInstrumentNote(buf, startSample, bassLen, bassFreq, 'harp', 0.24);
+      }
+    }
+  });
+
+  // Warm 2-tap room reverb inside the seamless loop
+  const tap1 = Math.floor(0.15 * SAMPLE_RATE);
+  const tap2 = Math.floor(0.28 * SAMPLE_RATE);
+  const wet = new Float32Array(totalSamples);
+  for (let i = 0; i < totalSamples; i++) {
+    const d1 = buf[(i - tap1 + totalSamples) % totalSamples];
+    const d2 = buf[(i - tap2 + totalSamples) % totalSamples];
+    wet[i] = buf[i] + 0.2 * d1 + 0.11 * d2;
+  }
+
+  return normalizeAudioBuffer(wet, 0.78);
 }
+
+function normalizeAudioBuffer(buf: Float32Array, targetPeak: number): Float32Array {
+  let maxAbs = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const a = Math.abs(buf[i]);
+    if (a > maxAbs) maxAbs = a;
+  }
+  if (maxAbs < 1e-6) return buf;
+  const scale = targetPeak / maxAbs;
+  for (let i = 0; i < buf.length; i++) {
+    buf[i] *= scale;
+  }
+  return buf;
+}
+
+/** Encodes an already-synthesized float PCM sample array (-1..1) into a 16-bit PCM WAV byte array. */
+export function encodeSamplesToWav(samples: Float32Array): Uint8Array {
+  const dataBytes = samples.length * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+
+  const writeAscii = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE * 2, true); // Byte rate
+  view.setUint16(32, 2, true); // Block align
+  view.setUint16(34, 16, true); // Bits per sample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataBytes, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, Math.round(clamped * 32767), true);
+    offset += 2;
+  }
+
+  return new Uint8Array(buffer);
+}
+
+/** Synthesizes and encodes a track into a standard 16-bit PCM WAV byte array. */
+export function buildWavBytes(engineId: PrenatalTrackEngineId): Uint8Array {
+  return encodeSamplesToWav(synthesizePrenatalSamples(engineId));
+}
+
+const wavUrlCache = new Map<PrenatalTrackEngineId, string>();
+
+export function getOrCreateTrackWavUrl(engineId: PrenatalTrackEngineId): string {
+  const cached = wavUrlCache.get(engineId);
+  if (cached) return cached;
+  const bytes = buildWavBytes(engineId);
+  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/wav' });
+  const url = URL.createObjectURL(blob);
+  wavUrlCache.set(engineId, url);
+  return url;
+}
+
+interface ActiveMediaSession {
+  audio: HTMLAudioElement;
+  stopTimer: number | null;
+}
+
+let activeMedia: ActiveMediaSession | null = null;
 
 export function stopPrenatalAudio(): void {
-  if (!activePlayback) return;
-  const { ctx, stepTimer, stopTimer, noiseSource, lfoOsc } = activePlayback;
-  activePlayback = null;
-
-  if (stepTimer !== null) window.clearInterval(stepTimer);
+  if (!activeMedia) return;
+  const { audio, stopTimer } = activeMedia;
+  activeMedia = null;
   if (stopTimer !== null) window.clearTimeout(stopTimer);
   try {
-    noiseSource?.stop();
+    audio.pause();
+    audio.currentTime = 0;
   } catch {
-    // ignore
-  }
-  try {
-    lfoOsc?.stop();
-  } catch {
-    // ignore
-  }
-  try {
-    void ctx.close();
-  } catch {
-    // ignore
+    // ignore cleanup error
   }
 }
 
-export function startPrenatalAudio(
+export async function startPrenatalAudio(
   engineId: PrenatalTrackEngineId,
   volumeLevel: number,
   durationMinutes: number,
   onAutoStop?: () => void
-): boolean {
+): Promise<boolean> {
   stopPrenatalAudio();
 
-  const ctx = createAudioContext();
-  if (!ctx) return false;
-  if (ctx.state === 'suspended') {
-    void ctx.resume();
+  if (typeof Audio === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) {
+    return false;
   }
 
-  const clampedVol = Math.max(0.05, Math.min(1, volumeLevel));
-  const masterGain = ctx.createGain();
-  masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  masterGain.gain.linearRampToValueAtTime(clampedVol * 0.24, ctx.currentTime + 0.6);
+  try {
+    const url = getOrCreateTrackWavUrl(engineId);
+    const audio = new Audio(url);
+    audio.loop = true;
+    audio.volume = Math.max(0.05, Math.min(1, volumeLevel));
 
-  const warmFilter = ctx.createBiquadFilter();
-  warmFilter.type = 'lowpass';
-  warmFilter.frequency.value = 1180;
-  warmFilter.connect(masterGain);
-  masterGain.connect(ctx.destination);
+    const stopTimer =
+      durationMinutes > 0
+        ? window.setTimeout(() => {
+            stopPrenatalAudio();
+            onAutoStop?.();
+          }, durationMinutes * 60 * 1000)
+        : null;
 
-  let stepTimer: number | null = null;
-  let noiseSource: AudioBufferSourceNode | null = null;
-  let lfoOsc: OscillatorNode | null = null;
-
-  if (engineId === 'rain-stream' || engineId === 'ocean-breath') {
-    const ambient = startAmbientNoise(ctx, warmFilter, engineId);
-    noiseSource = ambient.noiseSource;
-    lfoOsc = ambient.lfoOsc;
-  } else {
-    const pattern = MELODIES[engineId];
-    let step = 0;
-    const durationSec = (pattern.stepMs / 1000) * 1.65;
-    const tick = () => {
-      const note = pattern.notes[step % pattern.notes.length];
-      const freq = NOTE_FREQ[note];
-      if (freq) {
-        playProfileNote(ctx, warmFilter, freq, durationSec, pattern.profile, false);
-      }
-      if (pattern.bassCycle && step % 4 === 0) {
-        const bassNote = pattern.bassCycle[Math.floor(step / 4) % pattern.bassCycle.length];
-        const bassFreq = NOTE_FREQ[bassNote];
-        if (bassFreq) {
-          playProfileNote(ctx, warmFilter, bassFreq, durationSec * 1.6, pattern.profile, true);
-        }
-      }
-      step += 1;
-    };
-    tick();
-    stepTimer = window.setInterval(tick, pattern.stepMs);
+    activeMedia = { audio, stopTimer };
+    await audio.play();
+    return true;
+  } catch {
+    stopPrenatalAudio();
+    return false;
   }
-
-  const stopTimer =
-    durationMinutes > 0
-      ? window.setTimeout(() => {
-          stopPrenatalAudio();
-          onAutoStop?.();
-        }, durationMinutes * 60 * 1000)
-      : null;
-
-  activePlayback = {
-    ctx,
-    masterGain,
-    stepTimer,
-    stopTimer,
-    noiseSource,
-    lfoOsc,
-  };
-  return true;
 }
 
 export function setPrenatalAudioVolume(volumeLevel: number): void {
-  if (!activePlayback) return;
-  const clamped = Math.max(0.05, Math.min(1, volumeLevel));
-  const { ctx, masterGain } = activePlayback;
-  masterGain.gain.setTargetAtTime(clamped * 0.24, ctx.currentTime, 0.15);
+  if (!activeMedia) return;
+  activeMedia.audio.volume = Math.max(0.05, Math.min(1, volumeLevel));
+}
+
+export function getActivePrenatalAudioElement(): HTMLAudioElement | null {
+  return activeMedia?.audio ?? null;
 }
