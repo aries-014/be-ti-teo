@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  SkipForward,
   Sparkles,
   Square,
   Syringe,
@@ -55,6 +56,7 @@ import {
   PRENATAL_EDUCATION_ITEMS,
   PRENATAL_MUSIC_TRACKS,
   PREGNANCY_QA_ITEMS,
+  type MusicGenreFilter,
   type NameElement,
   type PrenatalMusicTrack,
   type PrenatalSenseCategory,
@@ -114,6 +116,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const [musicVolume, setMusicVolume] = useState<number>(0.55);
   const [musicTimerMin, setMusicTimerMin] = useState<number>(10);
+  const [musicGenreFilter, setMusicGenreFilter] = useState<'all' | MusicGenreFilter>('all');
+  const [musicSearch, setMusicSearch] = useState('');
   const [audioError, setAudioError] = useState<string | null>(null);
   const [nameGenderFilter, setNameGenderFilter] = useState<'all' | 'girl' | 'boy' | 'nickname'>('all');
   const [nameElementFilter, setNameElementFilter] = useState<'all' | NameElement>('all');
@@ -187,6 +191,40 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     };
   }, []);
 
+  const filteredMusicTracks = useMemo(() => {
+    const q = musicSearch.trim().toLowerCase();
+    return PRENATAL_MUSIC_TRACKS.filter((t) => {
+      if (musicGenreFilter !== 'all' && t.genre !== musicGenreFilter) return false;
+      if (!q) return true;
+      return [
+        t.titleVi,
+        t.titleEn,
+        t.categoryVi,
+        t.categoryEn,
+        t.instrumentVi,
+        t.instrumentEn,
+        t.benefitVi,
+        t.benefitEn,
+        t.source,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [musicGenreFilter, musicSearch]);
+
+  const filteredClassicWorks = useMemo(() => {
+    const q = musicSearch.trim().toLowerCase();
+    return PRENATAL_CLASSIC_WORKS.filter((w) => {
+      if (musicGenreFilter !== 'all' && w.genre !== musicGenreFilter) return false;
+      if (!q) return true;
+      return [w.title, w.composer, w.noteVi, w.noteEn, w.tempoMoodVi, w.tempoMoodEn]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [musicGenreFilter, musicSearch]);
+
   const activeTrack = useMemo(
     () => PRENATAL_MUSIC_TRACKS.find((t) => t.id === playingTrackId) ?? null,
     [playingTrackId]
@@ -196,6 +234,20 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     stopPrenatalAudio();
     setPlayingTrackId(null);
   }, []);
+
+  const handleNextTrack = useCallback(() => {
+    const list = filteredMusicTracks.length > 0 ? filteredMusicTracks : PRENATAL_MUSIC_TRACKS;
+    if (list.length === 0) return;
+    const idx = list.findIndex((t) => t.id === playingTrackId);
+    const next = list[(idx + 1) % list.length];
+    const ok = startPrenatalAudio(next.engineId, musicVolume, musicTimerMin, () => {
+      setPlayingTrackId(null);
+    });
+    if (ok) {
+      setAudioError(null);
+      setPlayingTrackId(next.id);
+    }
+  }, [filteredMusicTracks, playingTrackId, musicVolume, musicTimerMin]);
 
   const handleToggleTrack = useCallback(
     (track: PrenatalMusicTrack) => {
@@ -747,14 +799,24 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleStopMusic}
-                className="px-2.5 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <Square className="w-3 h-3 fill-current" />
-                {tr('Dừng', 'Stop')}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleNextTrack}
+                  className="px-2 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <SkipForward className="w-3 h-3" />
+                  {tr('Tiếp', 'Next')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStopMusic}
+                  className="px-2.5 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Square className="w-3 h-3 fill-current" />
+                  {tr('Dừng', 'Stop')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -829,73 +891,126 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 )}
               </section>
 
-              {/* Built-in Music Tracks */}
+              {/* Music Search & Genre Tabs */}
               <div className="space-y-2">
-                {PRENATAL_MUSIC_TRACKS.map((track) => {
-                  const isPlaying = playingTrackId === track.id;
-                  return (
-                    <div
-                      key={track.id}
-                      className={`rounded-3xl p-3.5 border transition flex items-center justify-between gap-3 ${
-                        isPlaying
-                          ? 'bg-[#EFF7F3] border-[#7BAE9B] shadow-xs'
-                          : 'bg-white border-[#F3E4E0] shadow-xs'
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#9A878E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={musicSearch}
+                    onChange={(e) => setMusicSearch(e.target.value)}
+                    placeholder={tr(
+                      'Tìm: ru con, Mozart, Violin, Vivaldi, Bach, Quan họ...',
+                      'Search: lullaby, Mozart, Violin, Vivaldi, Bach...'
+                    )}
+                    className="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-[#EFE0DC] bg-white text-xs"
+                  />
+                </div>
+
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                  {(
+                    [
+                      { id: 'all', label: tr(`Tất cả (${PRENATAL_MUSIC_TRACKS.length})`, `All (${PRENATAL_MUSIC_TRACKS.length})`) },
+                      { id: 'folk', label: tr('Dân ca Ru con', 'Folk Lullabies') },
+                      { id: 'mozart', label: 'Mozart' },
+                      { id: 'violin', label: 'Violin' },
+                      { id: 'relax', label: tr('Thư giãn & Ru', 'Sleep & Nature') },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setMusicGenreFilter(g.id)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition ${
+                        musicGenreFilter === g.id
+                          ? 'bg-[#7BAE9B] text-white'
+                          : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
                       }`}
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#D65D76]">
-                            {lang === 'en' ? track.categoryEn : track.categoryVi}
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF6F4] text-[#6E5C63]">
-                            {track.bpmLabel}
-                          </span>
-                          <span className="text-[10px] text-[#7A686E]">
-                            {lang === 'en' ? track.recommendedTimeEn : track.recommendedTimeVi}
-                          </span>
-                        </div>
-                        <h4 className="text-xs font-bold text-[#3D3136]">
-                          {lang === 'en' ? track.titleEn : track.titleVi}
-                        </h4>
-                        <p className="text-[11px] text-[#5D4B52] leading-snug">
-                          {lang === 'en' ? track.benefitEn : track.benefitVi}
-                        </p>
-                        <p className="text-[10px] text-[#8A777D] font-semibold">
-                          {tr('Tham khảo:', 'Ref:')} {track.source}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTrack(track)}
-                        aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát nhạc', 'Play')}
-                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer transition ${
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Built-in Music Tracks */}
+              <div className="space-y-2">
+                {filteredMusicTracks.length === 0 ? (
+                  <p className="text-xs text-[#8A777D] text-center py-4 bg-white rounded-3xl border border-[#F3E4E0]">
+                    {tr('Không tìm thấy bản nhạc phù hợp.', 'No matching tracks found.')}
+                  </p>
+                ) : (
+                  filteredMusicTracks.map((track) => {
+                    const isPlaying = playingTrackId === track.id;
+                    return (
+                      <div
+                        key={track.id}
+                        className={`rounded-3xl p-3.5 border transition flex items-center justify-between gap-3 ${
                           isPlaying
-                            ? 'bg-[#3F7A61] text-white'
-                            : 'bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FADCE4]'
+                            ? 'bg-[#EFF7F3] border-[#7BAE9B] shadow-xs'
+                            : 'bg-white border-[#F3E4E0] shadow-xs'
                         }`}
                       >
-                        {isPlaying ? (
-                          <Pause className="w-4 h-4 fill-current" />
-                        ) : (
-                          <Play className="w-4 h-4 fill-current ml-0.5" />
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#D65D76]">
+                              {lang === 'en' ? track.categoryEn : track.categoryVi}
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EEF5FA] text-[#3A6D8C]">
+                              {lang === 'en' ? track.instrumentEn : track.instrumentVi}
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF6F4] text-[#6E5C63]">
+                              {track.bpmLabel}
+                            </span>
+                            <span className="text-[10px] text-[#7A686E]">
+                              {lang === 'en' ? track.recommendedTimeEn : track.recommendedTimeVi}
+                            </span>
+                          </div>
+                          <h4 className="text-xs font-bold text-[#3D3136]">
+                            {lang === 'en' ? track.titleEn : track.titleVi}
+                          </h4>
+                          <p className="text-[11px] text-[#5D4B52] leading-snug">
+                            {lang === 'en' ? track.benefitEn : track.benefitVi}
+                          </p>
+                          <p className="text-[10px] text-[#8A777D] font-semibold">
+                            {tr('Tham khảo:', 'Ref:')} {track.source}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTrack(track)}
+                          aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát nhạc', 'Play')}
+                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer transition ${
+                            isPlaying
+                              ? 'bg-[#3F7A61] text-white'
+                              : 'bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FADCE4]'
+                          }`}
+                        >
+                          {isPlaying ? (
+                            <Pause className="w-4 h-4 fill-current" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
               </div>
 
               {/* Curated Classical & Folk Repertoire */}
               <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5">
-                <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#E87A90]" />
-                  {tr(
-                    'Kho tác phẩm Cổ điển & Dân ca Việt Nam khuyên nghe',
-                    'Curated Classical & Folk Repertoire'
-                  )}
-                </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#E87A90]" />
+                    {tr(
+                      `Kho tác phẩm Cổ điển, Violin & Dân ca (${filteredClassicWorks.length})`,
+                      `Classical, Violin & Folk Catalog (${filteredClassicWorks.length})`
+                    )}
+                  </h4>
+                </div>
                 <div className="divide-y divide-[#F5EAE6]">
-                  {PRENATAL_CLASSIC_WORKS.map((work) => (
+                  {filteredClassicWorks.map((work) => (
                     <div key={work.id} className="py-2.5 first:pt-1 last:pb-0 space-y-0.5">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-xs font-bold text-[#3D3136] leading-snug">
