@@ -65,10 +65,7 @@ import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
 import { computeGestationalInfo } from '../utils/pregnancyCalc';
-import {
-  getOrCreateTrackWavUrl,
-  stopPrenatalAudio,
-} from '../utils/prenatalAudio';
+import { stopPrenatalAudio } from '../utils/prenatalAudio';
 import {
   localizeChecklistItem,
   localizeFoodCategory,
@@ -113,9 +110,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
   const [prenatalView, setPrenatalView] = useState<'guides' | 'music'>('guides');
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-  const [playerMode, setPlayerMode] = useState<'youtube' | 'audio'>('youtube');
-  const [audioSourceKind, setAudioSourceKind] = useState<'mp3' | 'offline'>('mp3');
-  const [musicVolume, setMusicVolume] = useState<number>(0.7);
+  const [playerMode, setPlayerMode] = useState<'youtube' | 'audio'>('audio');
+  const [musicVolume, setMusicVolume] = useState<number>(0.75);
   const [musicTimerMin, setMusicTimerMin] = useState<number>(10);
   const [musicGenreFilter, setMusicGenreFilter] = useState<'all' | MusicGenreFilter>('all');
   const [musicSearch, setMusicSearch] = useState('');
@@ -267,9 +263,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
       if (!el) return;
       try {
-        const useMp3 = Boolean(track.freeMp3Url);
-        setAudioSourceKind(useMp3 ? 'mp3' : 'offline');
-        el.src = track.freeMp3Url ?? getOrCreateTrackWavUrl(track.engineId);
+        el.src = track.freeMp3Url;
         el.loop = true;
         el.volume = Math.max(0.05, Math.min(1, musicVolume));
         el.currentTime = 0;
@@ -280,8 +274,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             if (name === 'AbortError') return;
             setAudioError(
               tr(
-                'Trình duyệt đang chặn tự phát — hãy nhấn Play trên thanh âm thanh bên dưới.',
-                'Playback paused by browser — tap Play on the audio bar below.'
+                'Trình duyệt đang chờ bạn bấm Play trên thanh âm thanh bên dưới (hoặc chuyển sang YouTube).',
+                'Tap Play on the audio bar below (or switch to YouTube).'
               )
             );
           });
@@ -297,8 +291,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         setPlayingTrackId(null);
         setAudioError(
           tr(
-            'Thiết bị hiện tại chưa hỗ trợ phát âm thanh.',
-            'Audio playback is unavailable on this device.'
+            'Không thể phát luồng MP3 này — bạn hãy bấm thử Phát qua YouTube.',
+            'Unable to start this MP3 stream — try playing via YouTube.'
           )
         );
       }
@@ -336,19 +330,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   );
 
   const handleAudioFallbackOrError = useCallback(() => {
-    const el = audioRef.current;
-    if (activeTrack && playerMode === 'audio' && audioSourceKind === 'mp3' && el) {
-      setAudioSourceKind('offline');
-      el.src = getOrCreateTrackWavUrl(activeTrack.engineId);
-      el.loop = true;
-      el.volume = Math.max(0.05, Math.min(1, musicVolume));
-      void el.play().catch(() => {});
-      return;
-    }
     setAudioError(
-      tr('Không thể phát tệp âm thanh trên thiết bị.', 'Unable to play audio on this device.')
+      tr(
+        'Nguồn MP3 đang tải chậm hoặc bị gián đoạn mạng — bấm "Phát qua YouTube" ngay bên dưới để nghe liền.',
+        'MP3 stream paused or slow network — tap "Play via YouTube" right below.'
+      )
     );
-  }, [activeTrack, playerMode, audioSourceKind, musicVolume, tr]);
+  }, [tr]);
 
   const handleMusicVolumeChange = useCallback((val: number) => {
     setMusicVolume(val);
@@ -876,10 +864,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   </p>
                   <p className="text-[10px] text-[#4E7A68]">
                     {playerMode === 'youtube'
-                      ? tr('Nguồn YouTube chọn lọc', 'Curated YouTube')
-                      : audioSourceKind === 'mp3'
-                        ? tr('Bản thu MP3 miễn phí (Wikimedia)', 'Free Wikimedia MP3')
-                        : tr('Bản nhạc dịu Offline dự phòng', 'Offline soothing fallback')}{' '}
+                      ? tr('YouTube chọn lọc (rút gọn)', 'Curated YouTube')
+                      : `${activeTrack?.audioProvider ?? 'Archive.org'} MP3 · ${tr(
+                          'Không quảng cáo',
+                          'Ad-free'
+                        )}`}{' '}
                     ·{' '}
                     {musicTimerMin > 0
                       ? tr(`Tự tắt sau ${musicTimerMin} phút`, `Auto-stop ${musicTimerMin}m`)
@@ -912,7 +901,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#CBE5D8]">
                   <iframe
                     key={activeTrack.youtubeId}
-                    src={`https://www.youtube-nocookie.com/embed/${activeTrack.youtubeId}?autoplay=1&rel=0`}
+                    src={`https://www.youtube-nocookie.com/embed/${activeTrack.youtubeId}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`}
                     title={lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -925,9 +914,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     onClick={() => playTrackNow(activeTrack, 'audio')}
                     className="px-2.5 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold cursor-pointer"
                   >
-                    {activeTrack.freeMp3Url
-                      ? tr('Chuyển sang MP3 miễn phí', 'Switch to Free MP3')
-                      : tr('Chuyển sang Audio Offline', 'Switch to Offline Audio')}
+                    {tr('Nghe bản MP3 không quảng cáo', 'Switch to Ad-Free MP3')}
                   </button>
                   <a
                     href={`https://www.youtube.com/watch?v=${activeTrack.youtubeId}`}
@@ -982,30 +969,16 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4 text-[#7BAE9B]" />
                     {tr(
-                      'Nguồn nhạc chọn lọc: YouTube & Wikimedia MP3',
-                      'Curated Music: YouTube & Free MP3'
+                      'Nguồn thu thật: Archive.org · Incompetech · Wikimedia · YouTube',
+                      'Real Recordings: Archive.org · Incompetech · Wikimedia · YouTube'
                     )}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
-                    {tr('Giới hạn ≤ 60 dB', 'Safe ≤ 60 dB')}
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61] shrink-0">
+                    {tr('Vào thẳng nhạc', 'No ads MP3')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5 bg-[#FAF6F4] p-1 rounded-2xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlayerMode('youtube');
-                      if (activeTrack) playTrackNow(activeTrack, 'youtube');
-                    }}
-                    className={`py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
-                      playerMode === 'youtube'
-                        ? 'bg-[#E87A90] text-white shadow-2xs'
-                        : 'text-[#6E5C63]'
-                    }`}
-                  >
-                    {tr('Mặc định: YouTube nhúng', 'Default: YouTube Embed')}
-                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1018,7 +991,21 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         : 'text-[#6E5C63]'
                     }`}
                   >
-                    {tr('Mặc định: MP3 / Offline', 'Default: Free MP3 / Offline')}
+                    {tr('MP3 Không quảng cáo', 'Ad-Free Real MP3')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayerMode('youtube');
+                      if (activeTrack) playTrackNow(activeTrack, 'youtube');
+                    }}
+                    className={`py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                      playerMode === 'youtube'
+                        ? 'bg-[#E87A90] text-white shadow-2xs'
+                        : 'text-[#6E5C63]'
+                    }`}
+                  >
+                    {tr('YouTube nhúng (Sạch)', 'Clean YouTube Embed')}
                   </button>
                 </div>
 
@@ -1099,10 +1086,28 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   {(
                     [
                       { id: 'all', label: tr(`Tất cả (${PRENATAL_MUSIC_TRACKS.length})`, `All (${PRENATAL_MUSIC_TRACKS.length})`) },
-                      { id: 'folk', label: tr('Dân ca Ru con', 'Folk Lullabies') },
-                      { id: 'mozart', label: 'Mozart' },
-                      { id: 'violin', label: 'Violin' },
-                      { id: 'relax', label: tr('Thư giãn & Ru', 'Sleep & Nature') },
+                      {
+                        id: 'folk',
+                        label: tr(
+                          `Dân ca Ru con (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'folk').length})`,
+                          `Folk (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'folk').length})`
+                        ),
+                      },
+                      {
+                        id: 'mozart',
+                        label: `Mozart (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'mozart').length})`,
+                      },
+                      {
+                        id: 'violin',
+                        label: `Violin (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'violin').length})`,
+                      },
+                      {
+                        id: 'relax',
+                        label: tr(
+                          `Thư giãn & Ru (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'relax').length})`,
+                          `Calm & Nature (${PRENATAL_MUSIC_TRACKS.filter((t) => t.genre === 'relax').length})`
+                        ),
+                      },
                     ] as const
                   ).map((g) => (
                     <button
