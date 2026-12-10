@@ -1,4 +1,5 @@
 import type { AppLanguage } from '../types/pregnancy';
+import type { PrenatalTrackEngineId } from '../utils/prenatalAudio';
 
 export interface DailyTipItem {
   id: string;
@@ -577,6 +578,339 @@ export const PRENATAL_EDUCATION_ITEMS: PrenatalEducationItem[] = [
     cautionVi: 'Tránh tuyệt đối khói thuốc lá (kể cả thuốc lá thụ động), tinh dầu nồng độ cao nguyên chất bôi trực tiếp lên da hoặc mùi hóa chất tẩy rửa.',
     cautionEn: 'Strictly avoid secondhand smoke, harsh chemical fumes, and concentrated undiluted essential oils on skin.',
     source: 'WHO / Bệnh viện Từ Dũ / NHS',
+  },
+  {
+    id: 'tg-art-mindfulness',
+    category: 'emotional',
+    minWeek: 1,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Suốt thai kỳ (Tuần 1 – 40)',
+    recommendedWeeksEn: 'All trimesters (Weeks 1 – 40)',
+    titleVi: 'Thai giáo mỹ thuật: Ngắm tranh thiên nhiên, cắm hoa & tô màu nhẹ',
+    titleEn: 'Visual mindfulness: Nature art, flower arranging & gentle coloring',
+    howToVi:
+      'Dành 15–20 phút ngắm nhìn bức ảnh em bé đáng yêu, phong cảnh thiên nhiên dịu mắt, cắm bình hoa tươi hoặc tô màu mandala. Cảm xúc thẩm mỹ nhẹ nhàng kích thích hệ thần kinh phó giao cảm giúp mẹ bình an.',
+    howToEn:
+      'Spend 15–20 minutes admiring serene nature photography, arranging fresh flowers, or doing gentle coloring to activate calming parasympathetic relaxation.',
+    cautionVi: 'Chọn nơi đủ ánh sáng, ngồi tựa lưng thoải mái và đứng dậy vươn vai nhẹ sau mỗi 20 phút.',
+    cautionEn: 'Sit with gentle lower-back support in good lighting and stretch lightly every 20 minutes.',
+    source: 'Harvard Health / Bệnh viện Từ Dũ / NHS',
+  },
+  {
+    id: 'tg-sibling-grandparents',
+    category: 'auditory',
+    minWeek: 20,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 20 – 40',
+    recommendedWeeksEn: 'Weeks 20 – 40',
+    titleVi: 'Kết nối anh/chị lớn & ông bà cùng gửi lời yêu thương tới em bé',
+    titleEn: 'Sibling & grandparent voice bonding routine',
+    howToVi:
+      'Khuyến khích anh/chị lớn đặt tay lên bụng mẹ chào em mỗi sáng hoặc hát cho em nghe 1 đoạn ngắn. Việc gắn kết sớm giúp thai nhi quen giọng nói gia đình và giúp trẻ lớn sẵn sàng chào đón em mới.',
+    howToEn:
+      'Invite older siblings and grandparents to say hello to the bump gently — familiarizing baby with family voices while preparing siblings happily.',
+    cautionVi: 'Luôn hướng dẫn bé lớn chạm thật nhẹ nhàng lên bụng mẹ và không tì đè trọng lượng lên bụng bầu.',
+    cautionEn: 'Guide older kids to use soft gentle touches only and never lean weight against your belly.',
+    source: 'UNICEF Global / AAP / Bệnh viện Hùng Vương',
+  },
+  {
+    id: 'tg-vietnamese-rhymes',
+    category: 'auditory',
+    minWeek: 22,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 22 – 40',
+    recommendedWeeksEn: 'Weeks 22 – 40',
+    titleVi: 'Hát đồng dao & ca dao truyền thống giàu thanh điệu',
+    titleEn: 'Rhythmic folk rhymes & lyrical lullabies',
+    howToVi:
+      'Âm điệu trầm bổng của ca dao, đồng dao ("Chi chi chành chành", "Ru con") có nhịp phách đều đặn gần với nhịp tim mẹ, hỗ trợ khả năng phân biệt thanh điệu sớm sau khi chào đời.',
+    howToEn:
+      'Singing rhythmic traditional rhymes exposes baby to melodic tonal contours close to maternal heartbeat cadence.',
+    cautionVi: 'Mẹ không cần hát chuẩn như ca sĩ — chính âm rung tự nhiên từ lồng ngực mẹ truyền xuống mới là thanh âm thân thuộc nhất với bé.',
+    cautionEn: 'No musical training needed — your own voice resonating naturally through your body is most comforting.',
+    source: 'UNICEF Việt Nam / Bệnh viện Phụ sản Trung Ương',
+  },
+  {
+    id: 'tg-awake-window',
+    category: 'tactile',
+    minWeek: 24,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 24 – 40',
+    recommendedWeeksEn: 'Weeks 24 – 40',
+    titleVi: 'Thực hành đúng "khung giờ vàng" khi bé thức (20–40 phút)',
+    titleEn: 'Time bonding sessions to baby’s natural awake windows',
+    howToVi:
+      'Thai nhi ngủ 90–95% thời gian theo chu kỳ ngắn 20–40 phút và thường tỉnh táo nhất sau bữa ăn của mẹ hoặc vào buổi tối 20h–22h. Chỉ nên mở nhạc/vuốt ve khi thấy bé có cử động thức, tránh đánh thức lúc bé ngủ sâu.',
+    howToEn:
+      'Fetuses sleep in short 20–40 min cycles and tend to wake after maternal meals or in the evening. Practice gentle bonding when baby is naturally active rather than waking deep sleep.',
+    cautionVi: 'Mỗi buổi thai giáo chỉ nên kéo dài 10–20 phút để bé tiếp nhận tự nhiên, không bị quá tải kích thích.',
+    cautionEn: 'Keep active bonding brief (10–20 minutes) so baby never gets overstimulated.',
+    source: 'Stanford Medicine Children’s Health / ACOG / BV Từ Dũ',
+  },
+  {
+    id: 'tg-warm-footbath',
+    category: 'emotional',
+    minWeek: 14,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 14 – 40',
+    recommendedWeeksEn: 'Weeks 14 – 40',
+    titleVi: 'Ngâm chân nước ấm 37–38°C & thả lỏng vai gáy trước ngủ',
+    titleEn: 'Warm 37–38°C foot soak & neck-shoulder relaxation',
+    howToVi:
+      'Ngâm bàn chân trong chậu nước ấm khoảng 10–15 phút trước khi ngủ giúp giãn mạch ngoại vi, giảm chuột rút, bớt phù cổ chân và đưa cả mẹ lẫn bé vào giấc ngủ êm ái.',
+    howToEn:
+      'A 10–15 minute warm foot soak (37–38°C) before bed eases calf cramps, relieves mild swelling, and supports deeper sleep.',
+    cautionVi: 'Kiểm tra nhiệt độ nước bằng khuỷu tay chỉ ấm dịu (≤ 38°C), không ngâm nước quá nóng và không ngâm toàn thân trong bồn nóng.',
+    cautionEn: 'Keep water gently warm (≤ 38°C) and avoid hot full-body baths or saunas.',
+    source: 'March of Dimes / Mayo Clinic / BV Phụ sản Hà Nội',
+  },
+  {
+    id: 'tg-labor-breathing',
+    category: 'emotional',
+    minWeek: 28,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 28 – 40',
+    recommendedWeeksEn: 'Weeks 28 – 40',
+    titleVi: 'Luyện thở chuyển dạ & kết nối niềm tin "hai mẹ con cùng cố gắng"',
+    titleEn: 'Labor breathing rehearsal & calm confidence connection',
+    howToVi:
+      'Từ tam cá nguyệt 3, mỗi ngày tập vài phút thở chậm sâu và thả lỏng hàm, vai, bàn tay khi có cơn gò sinh lý. Sự bình tĩnh của mẹ giúp giữ oxy ổn định cho bé chuẩn bị hành trình chào đời.',
+    howToEn:
+      'In Trimester 3, practice slow breathing and jaw/shoulder relaxation during gentle Braxton Hicks surges to keep oxygen steady for baby.',
+    cautionVi: 'Không nín thở rặn khi chưa bước vào giai đoạn chuyển dạ thực sự có hướng dẫn của nữ hộ sinh/bác sĩ.',
+    cautionEn: 'Do not hold your breath or push outside active supervised delivery.',
+    source: 'WHO / RCOG / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'tg-noise-safety',
+    category: 'auditory',
+    minWeek: 18,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 18 – 40',
+    recommendedWeeksEn: 'Weeks 18 – 40',
+    titleVi: 'Bảo vệ thính giác bé: Tránh môi trường tiếng ồn lớn > 85 dB',
+    titleEn: 'Protect fetal hearing from loud noise > 85 dB',
+    howToVi:
+      'Tử cung chỉ giảm được phần nào âm thanh tần số cao, còn âm trầm công suất lớn (loa sân khấu, karaoke sát loa, máy khoan công nghiệp >85–115 dB) vẫn truyền trực tiếp qua thành bụng. Mẹ nên giữ không gian yên tĩnh êm dịu.',
+    howToEn:
+      'Low-frequency loud noises (>85–115 dB at concerts, loud karaoke, or industrial sites) pass readily into the womb. Favor calm acoustic spaces.',
+    cautionVi: 'Nếu phải đi qua nơi ồn ào, mẹ hãy di chuyển ra xa nguồn loa càng sớm càng tốt và tránh đứng lâu cạnh thiết bị rung mạnh.',
+    cautionEn: 'Step away promptly from heavy speakers or prolonged loud vibration sources.',
+    source: 'CDC / NIOSH / AAP',
+  },
+  {
+    id: 'tg-heartbeat-calm',
+    category: 'tactile',
+    minWeek: 12,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 12 – 40',
+    recommendedWeeksEn: 'Weeks 12 – 40',
+    titleVi: 'Nhịp tim mẹ & hơi thở chậm — bản nhạc nguyên thủy nhất của thai nhi',
+    titleEn: 'Maternal heartbeat & steady breath as baby’s first rhythm',
+    howToVi:
+      'Nhịp tim đều đặn và tiếng lưu thông máu qua động mạch tử cung là âm thanh bé nghe suốt 9 tháng 10 ngày. Sau sinh, việc đặt bé da kề da áp tai lên ngực trái mẹ giúp bé nín khóc ngay nhờ nhận ra "nhịp điệu quen thuộc".',
+    howToEn:
+      'Your steady heartbeat and uterine blood flow form baby’s earliest soundtrack. At birth, skin-to-skin on your left chest instantly soothes baby through familiar rhythm.',
+    cautionVi: 'Ghi nhớ giữ nước và nghỉ ngơi hợp lý khi nhịp tim mẹ đập nhanh hơn bình thường trong quý 2–3.',
+    cautionEn: 'Stay hydrated and rest quietly whenever normal pregnancy heart rate climbs.',
+    source: 'Johns Hopkins Medicine / Cleveland Clinic / ACOG',
+  },
+];
+
+export interface PrenatalMusicTrack {
+  id: string;
+  engineId: PrenatalTrackEngineId;
+  categoryVi: string;
+  categoryEn: string;
+  bpmLabel: string;
+  titleVi: string;
+  titleEn: string;
+  benefitVi: string;
+  benefitEn: string;
+  recommendedTimeVi: string;
+  recommendedTimeEn: string;
+  source: string;
+}
+
+export const PRENATAL_MUSIC_TRACKS: PrenatalMusicTrack[] = [
+  {
+    id: 'track-lullaby',
+    engineId: 'lullaby-box',
+    categoryVi: 'Hộp nhạc Ru',
+    categoryEn: 'Lullaby Box',
+    bpmLabel: '60 BPM',
+    titleVi: 'Khúc hát ru Mẹ & Bé',
+    titleEn: 'Mom & Baby Gentle Lullaby',
+    benefitVi: 'Âm sắc hộp nhạc ngũ cung tròn ấm, giúp bé thư giãn khi chuẩn bị ngủ',
+    benefitEn: 'Warm pentatonic music-box tones guiding calm evening rest',
+    recommendedTimeVi: 'Buổi tối 20h – 22h',
+    recommendedTimeEn: 'Evening 8–10 PM',
+    source: 'Bệnh viện Từ Dũ / AAP',
+  },
+  {
+    id: 'track-mozart',
+    engineId: 'mozart-dawn',
+    categoryVi: 'Cổ điển',
+    categoryEn: 'Classical',
+    bpmLabel: '68 BPM',
+    titleVi: 'Bình minh cổ điển (Mozart-inspired)',
+    titleEn: 'Mozart-Inspired Dawn Arpeggio',
+    benefitVi: 'Hòa âm Đô trưởng đều đặn nhẹ nhàng, kích thích phản xạ lắng nghe tích cực',
+    benefitEn: 'Gentle C-major harmonic patterns supporting calm auditory attention',
+    recommendedTimeVi: 'Buổi sáng sau ăn sáng',
+    recommendedTimeEn: 'Morning after breakfast',
+    source: 'Stanford Medicine / ACOG',
+  },
+  {
+    id: 'track-rain',
+    engineId: 'rain-stream',
+    categoryVi: 'Thiên nhiên',
+    categoryEn: 'Nature',
+    bpmLabel: 'Ambient',
+    titleVi: 'Tiếng mưa dịu & Suối nguồn',
+    titleEn: 'Soft Rain & Forest Stream',
+    benefitVi: 'Âm thanh tự nhiên lọc dải cao êm tai, giảm căng thẳng và hỗ trợ mẹ ngủ sâu',
+    benefitEn: 'Warm filtered rain soundscape easing stress and maternal insomnia',
+    recommendedTimeVi: 'Giờ nghỉ trưa / Trước ngủ',
+    recommendedTimeEn: 'Afternoon nap / Bedtime',
+    source: 'NHS / Mayo Clinic',
+  },
+  {
+    id: 'track-moonlight',
+    engineId: 'moonlight-piano',
+    categoryVi: 'Piano êm',
+    categoryEn: 'Soft Piano',
+    bpmLabel: '56 BPM',
+    titleVi: 'Ánh trăng êm đềm',
+    titleEn: 'Serene Moonlight Harmony',
+    benefitVi: 'Nhịp chậm sâu lắng giúp giảm cortisol, tạo không gian tĩnh lặng cho hai mẹ con',
+    benefitEn: 'Slow peaceful chords lowering stress hormones before sleep',
+    recommendedTimeVi: 'Trước khi đi ngủ',
+    recommendedTimeEn: 'Before bedtime',
+    source: 'Harvard Health / BV Phụ sản TW',
+  },
+  {
+    id: 'track-ocean',
+    engineId: 'ocean-breath',
+    categoryVi: 'Thiền thở',
+    categoryEn: 'Breath Wave',
+    bpmLabel: '4-4-6',
+    titleVi: 'Sóng biển & Nhịp thở 4–4–6',
+    titleEn: 'Ocean Waves & 4-4-6 Breathing',
+    benefitVi: 'Tiếng sóng lên xuống nhịp nhàng đồng bộ cùng bài tập thở sâu giảm lo âu',
+    benefitEn: 'Gentle rising-falling waves paced for mindful deep breathing',
+    recommendedTimeVi: 'Khi mẹ thấy mệt hoặc lo lắng',
+    recommendedTimeEn: 'Whenever feeling tense',
+    source: 'ACOG / Cleveland Clinic',
+  },
+  {
+    id: 'track-spring',
+    engineId: 'spring-flute',
+    categoryVi: 'Thư giãn sáng',
+    categoryEn: 'Morning Calm',
+    bpmLabel: '72 BPM',
+    titleVi: 'Vườn xuân thanh bình',
+    titleEn: 'Peaceful Spring Garden',
+    benefitVi: 'Giai điệu tươi sáng nhẹ nhàng cho lúc mẹ tắm nắng sớm hoặc đi bộ chậm',
+    benefitEn: 'Bright gentle melody ideal for morning sunlight walks',
+    recommendedTimeVi: 'Buổi sáng 7h – 9h',
+    recommendedTimeEn: 'Morning 7–9 AM',
+    source: 'WHO / UNICEF Việt Nam',
+  },
+  {
+    id: 'track-folk',
+    engineId: 'vn-folk',
+    categoryVi: 'Ngũ cung Việt',
+    categoryEn: 'Folk Pentatonic',
+    bpmLabel: '64 BPM',
+    titleVi: 'Giai điệu Đồng dao Ngũ cung',
+    titleEn: 'Vietnamese Pentatonic Folk',
+    benefitVi: 'Âm hưởng ngũ cung dân gian thân thuộc giúp bé làm quen thanh điệu quê hương',
+    benefitEn: 'Warm Vietnamese pentatonic contours familiarizing melodic cadence',
+    recommendedTimeVi: 'Sau bữa tối khi bé thức',
+    recommendedTimeEn: 'After dinner awake time',
+    source: 'UNICEF Việt Nam / BV Từ Dũ',
+  },
+  {
+    id: 'track-womb',
+    engineId: 'womb-harmony',
+    categoryVi: 'Nhịp tim ấm',
+    categoryEn: 'Womb Rhythm',
+    bpmLabel: '62 BPM',
+    titleVi: 'Nhịp tim Mẹ & Hài hòa ấm',
+    titleEn: 'Maternal Heartbeat & Warm Tone',
+    benefitVi: 'Mô phỏng nhịp tim bình an 62 BPM tạo cảm giác quen thuộc an toàn trong tử cung',
+    benefitEn: 'Soft 62 BPM pulse echoing the comforting rhythm of the womb',
+    recommendedTimeVi: 'Khi tập thư giãn hoặc đếm thai máy',
+    recommendedTimeEn: 'Quiet kick-count bonding',
+    source: 'Johns Hopkins / AAP',
+  },
+];
+
+export interface PrenatalClassicWork {
+  id: string;
+  title: string;
+  composer: string;
+  tempoMoodVi: string;
+  tempoMoodEn: string;
+  noteVi: string;
+  noteEn: string;
+}
+
+export const PRENATAL_CLASSIC_WORKS: PrenatalClassicWork[] = [
+  {
+    id: 'cw-mozart-k448',
+    title: 'Sonata for Two Pianos in D major, K.448 (Andante)',
+    composer: 'W.A. Mozart',
+    tempoMoodVi: 'Thanh thoát · 65–72 BPM',
+    tempoMoodEn: 'Balanced · 65–72 BPM',
+    noteVi: 'Tác phẩm cổ điển kinh điển thường dùng trong các nghiên cứu thư giãn thính giác.',
+    noteEn: 'Classic calm movement widely used in prenatal auditory relaxation studies.',
+  },
+  {
+    id: 'cw-vivaldi-spring',
+    title: 'The Four Seasons — Spring (Largo) & Autumn',
+    composer: 'Antonio Vivaldi',
+    tempoMoodVi: 'Tươi sáng · Nhịp êm',
+    tempoMoodEn: 'Warm · Gentle tempo',
+    noteVi: 'Khuyên dùng chương chậm (Largo) vào buổi sáng để khởi đầu ngày mới nhẹ nhàng.',
+    noteEn: 'Soothing slow movement ideal for calm morning routines.',
+  },
+  {
+    id: 'cw-debussy-claire',
+    title: 'Clair de Lune (Suite bergamasque)',
+    composer: 'Claude Debussy',
+    tempoMoodVi: 'Mơ màng · Trước ngủ',
+    tempoMoodEn: 'Dreamy · Bedtime',
+    noteVi: 'Giai điệu piano êm ái như ánh trăng giúp mẹ thả lỏng vai cổ và dễ chìm vào giấc ngủ.',
+    noteEn: 'Gentle piano ripples promoting deep evening relaxation.',
+  },
+  {
+    id: 'cw-brahms-lullaby',
+    title: 'Wiegenlied (Brahms’ Lullaby), Op.49 No.4',
+    composer: 'Johannes Brahms',
+    tempoMoodVi: 'Hát ru · 60 BPM',
+    tempoMoodEn: 'Lullaby · 60 BPM',
+    noteVi: 'Bản hát ru quốc tế nổi tiếng giúp tạo thói quen ghi nhớ âm nhạc trước – sau sinh.',
+    noteEn: 'Iconic soothing lullaby easily continued after baby arrives.',
+  },
+  {
+    id: 'cw-schubert-serenade',
+    title: 'Ständchen (Serenade) & Ave Maria (Instrumental)',
+    composer: 'Franz Schubert',
+    tempoMoodVi: 'Sâu lắng · Trữ tình',
+    tempoMoodEn: 'Lyrical · Peaceful',
+    noteVi: 'Âm sắc dây & piano dịu ngọt giúp giảm căng thẳng tinh thần ở tam cá nguyệt 2–3.',
+    noteEn: 'Soft string/piano resonance calming T2–T3 anxiety.',
+  },
+  {
+    id: 'cw-vn-lullaby',
+    title: 'Ru con Nam Bộ · Bèo dạt mây trôi · Lý cây bông (Không lời)',
+    composer: 'Dân ca Việt Nam',
+    tempoMoodVi: 'Ngũ cung · Gần gũi',
+    tempoMoodEn: 'Folk Pentatonic · Warm',
+    noteVi: 'Mẹ có thể nghe bản nhạc không lời sáo trúc/đàn bầu hoặc tự khẽ hát cho bé nghe.',
+    noteEn: 'Enjoy gentle bamboo flute/monochord renditions or hum along softly.',
   },
 ];
 

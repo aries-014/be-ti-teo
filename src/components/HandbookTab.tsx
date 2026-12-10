@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  Disc3,
   ExternalLink,
   Heart,
   HelpCircle,
@@ -14,13 +15,17 @@ import {
   Luggage,
   MapPin,
   Music,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
+  Square,
   Syringe,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import {
   MATERNITY_INSURANCES,
@@ -28,6 +33,7 @@ import {
 } from '../data/benefitsData';
 import {
   FOOD_CATEGORIES,
+  NUTRITION_AUTHORITATIVE_SOURCES,
   NUTRITION_GUIDE,
   type FoodCategory,
 } from '../data/handbookData';
@@ -45,15 +51,23 @@ import {
   BABY_NAME_ELEMENTS,
   BABY_NAME_SUGGESTIONS,
   BIRTH_PLAN_OPTIONS,
+  PRENATAL_CLASSIC_WORKS,
   PRENATAL_EDUCATION_ITEMS,
+  PRENATAL_MUSIC_TRACKS,
   PREGNANCY_QA_ITEMS,
   type NameElement,
+  type PrenatalMusicTrack,
   type PrenatalSenseCategory,
 } from '../data/pregnancyCareExtras';
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
 import { computeGestationalInfo } from '../utils/pregnancyCalc';
+import {
+  setPrenatalAudioVolume,
+  startPrenatalAudio,
+  stopPrenatalAudio,
+} from '../utils/prenatalAudio';
 import {
   localizeChecklistItem,
   localizeFoodCategory,
@@ -96,6 +110,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [qaSafetyFilter, setQaSafetyFilter] = useState<'all' | 'safe' | 'caution' | 'avoid'>('all');
   const [prenatalFilter, setPrenatalFilter] = useState<'all' | PrenatalSenseCategory>('all');
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
+  const [prenatalView, setPrenatalView] = useState<'guides' | 'music'>('guides');
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [musicVolume, setMusicVolume] = useState<number>(0.55);
+  const [musicTimerMin, setMusicTimerMin] = useState<number>(10);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [nameGenderFilter, setNameGenderFilter] = useState<'all' | 'girl' | 'boy' | 'nickname'>('all');
   const [nameElementFilter, setNameElementFilter] = useState<'all' | NameElement>('all');
   const [nameSurname, setNameSurname] = useState('');
@@ -162,6 +181,52 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     return filteredNames.slice(0, 6);
   }, [filteredNames, showAllNames, nameSearch, showFavoritesOnly]);
 
+  useEffect(() => {
+    return () => {
+      stopPrenatalAudio();
+    };
+  }, []);
+
+  const activeTrack = useMemo(
+    () => PRENATAL_MUSIC_TRACKS.find((t) => t.id === playingTrackId) ?? null,
+    [playingTrackId]
+  );
+
+  const handleStopMusic = useCallback(() => {
+    stopPrenatalAudio();
+    setPlayingTrackId(null);
+  }, []);
+
+  const handleToggleTrack = useCallback(
+    (track: PrenatalMusicTrack) => {
+      setAudioError(null);
+      if (playingTrackId === track.id) {
+        stopPrenatalAudio();
+        setPlayingTrackId(null);
+        return;
+      }
+      const ok = startPrenatalAudio(track.engineId, musicVolume, musicTimerMin, () => {
+        setPlayingTrackId(null);
+      });
+      if (!ok) {
+        setAudioError(
+          tr(
+            'Thiết bị hiện tại chưa hỗ trợ phát âm thanh Web Audio.',
+            'Web Audio playback is unavailable on this device.'
+          )
+        );
+        return;
+      }
+      setPlayingTrackId(track.id);
+    },
+    [playingTrackId, musicVolume, musicTimerMin, tr]
+  );
+
+  const handleMusicVolumeChange = useCallback((val: number) => {
+    setMusicVolume(val);
+    setPrenatalAudioVolume(val);
+  }, []);
+
   const filteredNutrition = useMemo(() => {
     const q = search.trim().toLowerCase();
     return NUTRITION_GUIDE.filter((raw) => {
@@ -175,6 +240,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         item.summary.toLowerCase().includes(q) ||
         item.detail.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
+        (raw.source?.toLowerCase().includes(q) ?? false) ||
         item.nutrients.some((n) => n.toLowerCase().includes(q))
       );
     }).map((raw) => localizeNutritionItem(raw, lang));
@@ -617,12 +683,12 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div>
                 <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
                   <Music className="w-4 h-4 text-[#E87A90]" />
-                  {tr('Thai giáo khoa học & Kết nối sớm', 'Evidence-Based Prenatal Bonding')}
+                  {tr('Thai giáo khoa học & Kho nhạc êm dịu', 'Prenatal Bonding & Music Library')}
                 </h3>
                 <p className="text-xs text-[#6E5C63] mt-1">
                   {tr(
-                    'Hướng dẫn chính thống từ WHO, UNICEF Việt Nam, ACOG, AAP, NHS, Mayo Clinic & BV Từ Dũ / Phụ sản TW.',
-                    'Grounded in official guidance from WHO, UNICEF, ACOG, AAP, NHS, Mayo Clinic & leading maternity hospitals.'
+                    'Nguồn chính thống từ WHO, UNICEF, ACOG, AAP, RCOG, NHS, Mayo Clinic, Stanford, Johns Hopkins, CDC & BV Từ Dũ / Phụ sản TW / Hùng Vương.',
+                    'Official guidance from WHO, UNICEF, ACOG, AAP, RCOG, NHS, Mayo Clinic, Stanford, Johns Hopkins & leading maternity hospitals.'
                   )}
                 </p>
               </div>
@@ -630,119 +696,340 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 {tr(`Tuần ${currentWeek}`, `Week ${currentWeek}`)}
               </span>
             </div>
-          </div>
 
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex gap-1.5 flex-wrap">
-              {(
-                [
-                  { id: 'all', label: tr('Tất cả', 'All') },
-                  { id: 'auditory', label: tr('Thính giác', 'Auditory') },
-                  { id: 'tactile', label: tr('Xúc giác & Vận động', 'Tactile & Motion') },
-                  { id: 'emotional', label: tr('Cảm xúc', 'Emotional') },
-                  { id: 'visual_taste', label: tr('Ánh sáng & Vị giác', 'Light & Taste') },
-                ] as const
-              ).map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setPrenatalFilter(cat.id)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition ${
-                    prenatalFilter === cat.id
-                      ? 'bg-[#E87A90] text-white'
-                      : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-1.5 mt-3 bg-white/80 p-1 rounded-2xl border border-[#F3E4E0]">
+              <button
+                type="button"
+                onClick={() => setPrenatalView('guides')}
+                className={`py-1.5 px-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  prenatalView === 'guides'
+                    ? 'bg-[#E87A90] text-white shadow-2xs'
+                    : 'text-[#6E5C63]'
+                }`}
+              >
+                {tr(
+                  `Hướng dẫn (${PRENATAL_EDUCATION_ITEMS.length})`,
+                  `Guides (${PRENATAL_EDUCATION_ITEMS.length})`
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrenatalView('music')}
+                className={`py-1.5 px-2 rounded-xl text-xs font-bold cursor-pointer transition flex items-center justify-center gap-1 ${
+                  prenatalView === 'music'
+                    ? 'bg-[#7BAE9B] text-white shadow-2xs'
+                    : 'text-[#6E5C63]'
+                }`}
+              >
+                <Disc3 className={`w-3.5 h-3.5 ${activeTrack ? 'animate-spin' : ''}`} />
+                {tr(
+                  `Kho nhạc (${PRENATAL_MUSIC_TRACKS.length} + ${PRENATAL_CLASSIC_WORKS.length})`,
+                  `Music (${PRENATAL_MUSIC_TRACKS.length} + ${PRENATAL_CLASSIC_WORKS.length})`
+                )}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setPrenatalWeekMatchOnly((v) => !v)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition shrink-0 ${
-                prenatalWeekMatchOnly
-                  ? 'bg-[#7BAE9B] text-white'
-                  : 'bg-[#EFF7F3] text-[#3F7A61]'
-              }`}
-            >
-              {tr(`Phù hợp tuần ${currentWeek}`, `Matches W${currentWeek}`)}
-            </button>
           </div>
 
-          <div className="space-y-2.5">
-            {filteredPrenatalItems.map((item) => {
-              const matchesNow = currentWeek >= item.minWeek && currentWeek <= item.maxWeek;
-              const categoryMeta =
-                item.category === 'auditory'
-                  ? { label: tr('Thính giác', 'Auditory'), cls: 'bg-[#EEF5FA] text-[#3A6D8C]' }
-                  : item.category === 'tactile'
-                    ? { label: tr('Xúc giác & Vận động', 'Tactile'), cls: 'bg-[#FDF0F3] text-[#D65D76]' }
-                    : item.category === 'emotional'
-                      ? { label: tr('Cảm xúc', 'Emotional'), cls: 'bg-[#F3EEFA] text-[#6D4C9E]' }
-                      : { label: tr('Ánh sáng & Vị giác', 'Light & Taste'), cls: 'bg-[#FFF5E8] text-[#AD6B24]' };
-
-              return (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${categoryMeta.cls}`}>
-                          {categoryMeta.label}
-                        </span>
-                        <span className="text-[10px] font-semibold text-[#7A686E]">
-                          {lang === 'en' ? item.recommendedWeeksEn : item.recommendedWeeksVi}
-                        </span>
-                        {matchesNow && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
-                            {tr('Phù hợp tuần này', 'For this week')}
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="text-xs font-bold text-[#3D3136] leading-snug">
-                        {lang === 'en' ? item.titleEn : item.titleVi}
-                      </h4>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-[#5D4B52] leading-relaxed">
-                    {lang === 'en' ? item.howToEn : item.howToVi}
+          {activeTrack && (
+            <div className="bg-[#EFF7F3] border border-[#CBE5D8] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-2">
+                <Disc3 className="w-4 h-4 text-[#3F7A61] animate-spin shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[#2F5F4B] truncate">
+                    {tr('Đang phát:', 'Now playing:')}{' '}
+                    {lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi}
                   </p>
-
-                  <div className="rounded-2xl bg-[#FFF8F1] border border-[#F5E4CF] px-3 py-2">
-                    <p className="text-[11px] text-[#9A5B18] leading-snug">
-                      <span className="font-bold">{tr('Lưu ý an toàn:', 'Safety note:')}</span>{' '}
-                      {lang === 'en' ? item.cautionEn : item.cautionVi}
-                    </p>
-                  </div>
-
-                  <p className="text-[10px] text-[#8A777D] font-semibold">
-                    {tr('Nguồn chính thống:', 'Official source:')} {item.source}
+                  <p className="text-[10px] text-[#4E7A68]">
+                    {activeTrack.bpmLabel} ·{' '}
+                    {musicTimerMin > 0
+                      ? tr(`Tự tắt sau ${musicTimerMin} phút`, `Auto-stop ${musicTimerMin}m`)
+                      : tr('Phát liên tục', 'Continuous')}
                   </p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleStopMusic}
+                className="px-2.5 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Square className="w-3 h-3 fill-current" />
+                {tr('Dừng', 'Stop')}
+              </button>
+            </div>
+          )}
+
+          {prenatalView === 'music' ? (
+            <div className="space-y-3">
+              {/* Volume & Auto-stop Safety Controls */}
+              <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-[#7BAE9B]" />
+                    {tr('Trình phát nhạc dịu nhẹ (Nghe offline)', 'Soothing Built-in Player (Offline)')}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
+                    {tr('Giới hạn ≤ 60 dB', 'Safe ≤ 60 dB cap')}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[11px] text-[#6E5C63] shrink-0">
+                    {tr('Âm lượng:', 'Volume:')}
+                  </span>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={1}
+                    step={0.05}
+                    value={musicVolume}
+                    onChange={(e) => handleMusicVolumeChange(Number(e.target.value))}
+                    className="flex-1 accent-[#7BAE9B] cursor-pointer"
+                  />
+                  <span className="text-[11px] font-bold text-[#3D3136] w-9 text-right">
+                    {Math.round(musicVolume * 100)}%
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] text-[#6E5C63]">
+                    {tr('Hẹn giờ tắt:', 'Sleep timer:')}
+                  </span>
+                  <div className="flex gap-1.5">
+                    {[
+                      { min: 5, label: tr('5 phút', '5m') },
+                      { min: 10, label: tr('10 phút', '10m') },
+                      { min: 15, label: tr('15 phút', '15m') },
+                      { min: 0, label: tr('Không hẹn', 'Off') },
+                    ].map((opt) => (
+                      <button
+                        key={opt.min}
+                        type="button"
+                        onClick={() => setMusicTimerMin(opt.min)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
+                          musicTimerMin === opt.min
+                            ? 'bg-[#7BAE9B] text-white'
+                            : 'bg-[#FAF6F4] text-[#6E5C63]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-[10px] text-[#8A777D] leading-snug">
+                  {tr(
+                    'Lưu ý y khoa (BV Từ Dũ / AAP): Phát bằng loa ngoài cách bụng 20–30 cm ở mức êm dịu; không áp tai nghe sát bụng mẹ.',
+                    'Safety tip (AAP): Play via external speaker 20–30 cm from belly at low volume; avoid headphones directly on skin.'
+                  )}
+                </p>
+
+                {audioError && (
+                  <p className="text-[11px] font-semibold text-[#BA3E3E]">{audioError}</p>
+                )}
+              </section>
+
+              {/* Built-in Music Tracks */}
+              <div className="space-y-2">
+                {PRENATAL_MUSIC_TRACKS.map((track) => {
+                  const isPlaying = playingTrackId === track.id;
+                  return (
+                    <div
+                      key={track.id}
+                      className={`rounded-3xl p-3.5 border transition flex items-center justify-between gap-3 ${
+                        isPlaying
+                          ? 'bg-[#EFF7F3] border-[#7BAE9B] shadow-xs'
+                          : 'bg-white border-[#F3E4E0] shadow-xs'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDF0F3] text-[#D65D76]">
+                            {lang === 'en' ? track.categoryEn : track.categoryVi}
+                          </span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF6F4] text-[#6E5C63]">
+                            {track.bpmLabel}
+                          </span>
+                          <span className="text-[10px] text-[#7A686E]">
+                            {lang === 'en' ? track.recommendedTimeEn : track.recommendedTimeVi}
+                          </span>
+                        </div>
+                        <h4 className="text-xs font-bold text-[#3D3136]">
+                          {lang === 'en' ? track.titleEn : track.titleVi}
+                        </h4>
+                        <p className="text-[11px] text-[#5D4B52] leading-snug">
+                          {lang === 'en' ? track.benefitEn : track.benefitVi}
+                        </p>
+                        <p className="text-[10px] text-[#8A777D] font-semibold">
+                          {tr('Tham khảo:', 'Ref:')} {track.source}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTrack(track)}
+                        aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát nhạc', 'Play')}
+                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer transition ${
+                          isPlaying
+                            ? 'bg-[#3F7A61] text-white'
+                            : 'bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FADCE4]'
+                        }`}
+                      >
+                        {isPlaying ? (
+                          <Pause className="w-4 h-4 fill-current" />
+                        ) : (
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Curated Classical & Folk Repertoire */}
+              <section className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2.5">
+                <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#E87A90]" />
+                  {tr(
+                    'Kho tác phẩm Cổ điển & Dân ca Việt Nam khuyên nghe',
+                    'Curated Classical & Folk Repertoire'
+                  )}
+                </h4>
+                <div className="divide-y divide-[#F5EAE6]">
+                  {PRENATAL_CLASSIC_WORKS.map((work) => (
+                    <div key={work.id} className="py-2.5 first:pt-1 last:pb-0 space-y-0.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold text-[#3D3136] leading-snug">
+                          {work.title}
+                        </p>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF6F4] text-[#6E5C63] shrink-0">
+                          {lang === 'en' ? work.tempoMoodEn : work.tempoMoodVi}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-semibold text-[#7BAE9B]">{work.composer}</p>
+                      <p className="text-[11px] text-[#6E5C63] leading-snug">
+                        {lang === 'en' ? work.noteEn : work.noteVi}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { id: 'all', label: tr('Tất cả', 'All') },
+                      { id: 'auditory', label: tr('Thính giác', 'Auditory') },
+                      { id: 'tactile', label: tr('Xúc giác & Vận động', 'Tactile & Motion') },
+                      { id: 'emotional', label: tr('Cảm xúc', 'Emotional') },
+                      { id: 'visual_taste', label: tr('Ánh sáng & Vị giác', 'Light & Taste') },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setPrenatalFilter(cat.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition ${
+                        prenatalFilter === cat.id
+                          ? 'bg-[#E87A90] text-white'
+                          : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrenatalWeekMatchOnly((v) => !v)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition shrink-0 ${
+                    prenatalWeekMatchOnly
+                      ? 'bg-[#7BAE9B] text-white'
+                      : 'bg-[#EFF7F3] text-[#3F7A61]'
+                  }`}
+                >
+                  {tr(`Phù hợp tuần ${currentWeek}`, `Matches W${currentWeek}`)}
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {filteredPrenatalItems.map((item) => {
+                  const matchesNow = currentWeek >= item.minWeek && currentWeek <= item.maxWeek;
+                  const categoryMeta =
+                    item.category === 'auditory'
+                      ? { label: tr('Thính giác', 'Auditory'), cls: 'bg-[#EEF5FA] text-[#3A6D8C]' }
+                      : item.category === 'tactile'
+                        ? { label: tr('Xúc giác & Vận động', 'Tactile'), cls: 'bg-[#FDF0F3] text-[#D65D76]' }
+                        : item.category === 'emotional'
+                          ? { label: tr('Cảm xúc', 'Emotional'), cls: 'bg-[#F3EEFA] text-[#6D4C9E]' }
+                          : { label: tr('Ánh sáng & Vị giác', 'Light & Taste'), cls: 'bg-[#FFF5E8] text-[#AD6B24]' };
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${categoryMeta.cls}`}>
+                              {categoryMeta.label}
+                            </span>
+                            <span className="text-[10px] font-semibold text-[#7A686E]">
+                              {lang === 'en' ? item.recommendedWeeksEn : item.recommendedWeeksVi}
+                            </span>
+                            {matchesNow && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
+                                {tr('Phù hợp tuần này', 'For this week')}
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="text-xs font-bold text-[#3D3136] leading-snug">
+                            {lang === 'en' ? item.titleEn : item.titleVi}
+                          </h4>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#5D4B52] leading-relaxed">
+                        {lang === 'en' ? item.howToEn : item.howToVi}
+                      </p>
+
+                      <div className="rounded-2xl bg-[#FFF8F1] border border-[#F5E4CF] px-3 py-2">
+                        <p className="text-[11px] text-[#9A5B18] leading-snug">
+                          <span className="font-bold">{tr('Lưu ý an toàn:', 'Safety note:')}</span>{' '}
+                          {lang === 'en' ? item.cautionEn : item.cautionVi}
+                        </p>
+                      </div>
+
+                      <p className="text-[10px] text-[#8A777D] font-semibold">
+                        {tr('Nguồn chính thống:', 'Official source:')} {item.source}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {subTab === 'nutrition' && (
         <div className="space-y-3">
-          <div className="bg-gradient-to-r from-[#FDF0F3] to-[#EFF7F3] rounded-2xl px-3.5 py-2.5 border border-[#F3E4E0] flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold text-[#3D3136]">
-                {tr('Thư viện thực phẩm mẹ bầu', 'Pregnancy Nutrition Library')}
-              </h3>
-              <p className="text-[11px] text-[#6E5C63]">
-                {tr(
-                  `Hoa quả · Rau củ · Nấm · Thịt cá · Sữa & Đồ uống (${NUTRITION_GUIDE.length} mục)`,
-                  `Fruits · Veggies · Mushrooms · Meat & Fish · Dairy (${NUTRITION_GUIDE.length} items)`
-                )}
-              </p>
-            </div>
+          <div className="bg-gradient-to-r from-[#FDF0F3] to-[#EFF7F3] rounded-2xl px-3.5 py-2.5 border border-[#F3E4E0] space-y-1">
+            <h3 className="text-xs font-bold text-[#3D3136]">
+              {tr('Thư viện món ăn & thực phẩm mẹ bầu', 'Pregnancy Meals & Nutrition Library')}
+            </h3>
+            <p className="text-[11px] text-[#6E5C63]">
+              {tr(
+                `Món ăn · Hoa quả · Rau củ · Nấm · Thịt cá · Sữa & Hạt (${NUTRITION_GUIDE.length} mục)`,
+                `Meals & Recipes · Fruits · Veggies · Mushrooms · Meat · Dairy (${NUTRITION_GUIDE.length} items)`
+              )}
+            </p>
+            <p className="text-[10px] text-[#7A686E]">
+              {tr('Tổng hợp nguồn:', 'Curated from:')} {NUTRITION_AUTHORITATIVE_SOURCES.join(' · ')}
+            </p>
           </div>
 
           <div className="relative">
@@ -870,6 +1157,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
                     <p className="text-xs font-semibold text-[#5D4B52]">{item.summary}</p>
                     <p className="text-xs text-[#7A686E] leading-relaxed">{item.detail}</p>
+                    {item.source && (
+                      <p className="text-[10px] text-[#8A777D] font-semibold">
+                        {tr('Nguồn tham khảo:', 'Source:')} {item.source}
+                      </p>
+                    )}
                   </div>
                 );
               })
