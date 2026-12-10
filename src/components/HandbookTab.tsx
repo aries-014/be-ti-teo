@@ -113,6 +113,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
   const [prenatalView, setPrenatalView] = useState<'guides' | 'music'>('guides');
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [playerMode, setPlayerMode] = useState<'youtube' | 'audio'>('youtube');
+  const [audioSourceKind, setAudioSourceKind] = useState<'mp3' | 'offline'>('mp3');
   const [musicVolume, setMusicVolume] = useState<number>(0.7);
   const [musicTimerMin, setMusicTimerMin] = useState<number>(10);
   const [musicGenreFilter, setMusicGenreFilter] = useState<'all' | MusicGenreFilter>('all');
@@ -243,18 +245,34 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   );
 
   const playTrackNow = useCallback(
-    (track: PrenatalMusicTrack) => {
+    (track: PrenatalMusicTrack, targetMode: 'youtube' | 'audio' = playerMode) => {
       setAudioError(null);
       clearSleepTimer();
+      setPlayerMode(targetMode);
+      setPlayingTrackId(track.id);
+
       const el = audioRef.current;
+      if (targetMode === 'youtube') {
+        if (el) {
+          el.pause();
+          el.currentTime = 0;
+        }
+        if (musicTimerMin > 0) {
+          sleepTimerRef.current = window.setTimeout(() => {
+            setPlayingTrackId(null);
+          }, musicTimerMin * 60 * 1000);
+        }
+        return;
+      }
+
       if (!el) return;
       try {
-        const wavUrl = getOrCreateTrackWavUrl(track.engineId);
-        el.src = wavUrl;
+        const useMp3 = Boolean(track.freeMp3Url);
+        setAudioSourceKind(useMp3 ? 'mp3' : 'offline');
+        el.src = track.freeMp3Url ?? getOrCreateTrackWavUrl(track.engineId);
         el.loop = true;
         el.volume = Math.max(0.05, Math.min(1, musicVolume));
         el.currentTime = 0;
-        setPlayingTrackId(track.id);
         const playPromise = el.play();
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch((err: unknown) => {
@@ -262,7 +280,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             if (name === 'AbortError') return;
             setAudioError(
               tr(
-                'Trình duyệt đang chặn tự phát — hãy nhấn nút Play trên thanh phát bên dưới.',
+                'Trình duyệt đang chặn tự phát — hãy nhấn Play trên thanh âm thanh bên dưới.',
                 'Playback paused by browser — tap Play on the audio bar below.'
               )
             );
@@ -285,7 +303,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         );
       }
     },
-    [clearSleepTimer, musicVolume, musicTimerMin, tr]
+    [clearSleepTimer, musicVolume, musicTimerMin, playerMode, tr]
   );
 
   const handleStopMusic = useCallback(() => {
@@ -303,19 +321,34 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     if (list.length === 0) return;
     const idx = list.findIndex((t) => t.id === playingTrackId);
     const next = list[(idx + 1) % list.length];
-    playTrackNow(next);
-  }, [filteredMusicTracks, playingTrackId, playTrackNow]);
+    playTrackNow(next, playerMode);
+  }, [filteredMusicTracks, playingTrackId, playTrackNow, playerMode]);
 
   const handleToggleTrack = useCallback(
-    (track: PrenatalMusicTrack) => {
-      if (playingTrackId === track.id) {
+    (track: PrenatalMusicTrack, mode: 'youtube' | 'audio') => {
+      if (playingTrackId === track.id && playerMode === mode) {
         handleStopMusic();
         return;
       }
-      playTrackNow(track);
+      playTrackNow(track, mode);
     },
-    [playingTrackId, handleStopMusic, playTrackNow]
+    [playingTrackId, playerMode, handleStopMusic, playTrackNow]
   );
+
+  const handleAudioFallbackOrError = useCallback(() => {
+    const el = audioRef.current;
+    if (activeTrack && playerMode === 'audio' && audioSourceKind === 'mp3' && el) {
+      setAudioSourceKind('offline');
+      el.src = getOrCreateTrackWavUrl(activeTrack.engineId);
+      el.loop = true;
+      el.volume = Math.max(0.05, Math.min(1, musicVolume));
+      void el.play().catch(() => {});
+      return;
+    }
+    setAudioError(
+      tr('Không thể phát tệp âm thanh trên thiết bị.', 'Unable to play audio on this device.')
+    );
+  }, [activeTrack, playerMode, audioSourceKind, musicVolume, tr]);
 
   const handleMusicVolumeChange = useCallback((val: number) => {
     setMusicVolume(val);
@@ -827,9 +860,9 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             </div>
           </div>
 
-          {/* Persistent HTMLAudioElement so user-gesture playback works across mobile/iOS/Android */}
+          {/* Active Player Bar: YouTube Embed OR Free Wikimedia MP3 / Offline Audio */}
           <div
-            className={`bg-[#EFF7F3] border border-[#CBE5D8] rounded-2xl px-3.5 py-2.5 space-y-2 ${
+            className={`bg-[#EFF7F3] border border-[#CBE5D8] rounded-3xl p-3.5 space-y-2.5 ${
               activeTrack ? 'block' : 'hidden'
             }`}
           >
@@ -842,7 +875,12 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     {activeTrack ? (lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi) : ''}
                   </p>
                   <p className="text-[10px] text-[#4E7A68]">
-                    {activeTrack?.bpmLabel ?? ''} ·{' '}
+                    {playerMode === 'youtube'
+                      ? tr('Nguồn YouTube chọn lọc', 'Curated YouTube')
+                      : audioSourceKind === 'mp3'
+                        ? tr('Bản thu MP3 miễn phí (Wikimedia)', 'Free Wikimedia MP3')
+                        : tr('Bản nhạc dịu Offline dự phòng', 'Offline soothing fallback')}{' '}
+                    ·{' '}
                     {musicTimerMin > 0
                       ? tr(`Tự tắt sau ${musicTimerMin} phút`, `Auto-stop ${musicTimerMin}m`)
                       : tr('Phát liên tục', 'Continuous')}
@@ -868,18 +906,72 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </button>
               </div>
             </div>
-            <audio
-              ref={audioRef}
-              controls
-              loop
-              preload="auto"
-              onError={() =>
-                setAudioError(
-                  tr('Không thể giải mã tệp âm thanh trên thiết bị.', 'Unable to decode audio.')
-                )
-              }
-              className="w-full h-9 rounded-xl"
-            />
+
+            {activeTrack && playerMode === 'youtube' && (
+              <div className="space-y-2">
+                <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#CBE5D8]">
+                  <iframe
+                    key={activeTrack.youtubeId}
+                    src={`https://www.youtube-nocookie.com/embed/${activeTrack.youtubeId}?autoplay=1&rel=0`}
+                    title={lang === 'en' ? activeTrack.titleEn : activeTrack.titleVi}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => playTrackNow(activeTrack, 'audio')}
+                    className="px-2.5 py-1 rounded-xl bg-white border border-[#CBE5D8] text-[#2F5F4B] text-[11px] font-bold cursor-pointer"
+                  >
+                    {activeTrack.freeMp3Url
+                      ? tr('Chuyển sang MP3 miễn phí', 'Switch to Free MP3')
+                      : tr('Chuyển sang Audio Offline', 'Switch to Offline Audio')}
+                  </button>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${activeTrack.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FEECEC] text-[#C4302B] text-[11px] font-bold"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {tr('Mở trên YouTube', 'Open on YouTube')}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div className={playerMode === 'audio' ? 'space-y-1.5' : 'hidden'}>
+              <audio
+                ref={audioRef}
+                controls
+                loop
+                preload="auto"
+                onError={handleAudioFallbackOrError}
+                className="w-full h-9 rounded-xl"
+              />
+              {activeTrack && (
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => playTrackNow(activeTrack, 'youtube')}
+                    className="px-2.5 py-1 rounded-xl bg-[#FEECEC] text-[#C4302B] text-[11px] font-bold cursor-pointer"
+                  >
+                    {tr('Phát qua YouTube', 'Play via YouTube')}
+                  </button>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${activeTrack.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2F5F4B] underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {tr('Mở link YouTube', 'YouTube Link')}
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
 
           {prenatalView === 'music' ? (
@@ -889,11 +981,45 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4 text-[#7BAE9B]" />
-                    {tr('Trình phát nhạc dịu nhẹ (Nghe offline)', 'Soothing Built-in Player (Offline)')}
+                    {tr(
+                      'Nguồn nhạc chọn lọc: YouTube & Wikimedia MP3',
+                      'Curated Music: YouTube & Free MP3'
+                    )}
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
-                    {tr('Giới hạn ≤ 60 dB', 'Safe ≤ 60 dB cap')}
+                    {tr('Giới hạn ≤ 60 dB', 'Safe ≤ 60 dB')}
                   </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 bg-[#FAF6F4] p-1 rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayerMode('youtube');
+                      if (activeTrack) playTrackNow(activeTrack, 'youtube');
+                    }}
+                    className={`py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                      playerMode === 'youtube'
+                        ? 'bg-[#E87A90] text-white shadow-2xs'
+                        : 'text-[#6E5C63]'
+                    }`}
+                  >
+                    {tr('Mặc định: YouTube nhúng', 'Default: YouTube Embed')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayerMode('audio');
+                      if (activeTrack) playTrackNow(activeTrack, 'audio');
+                    }}
+                    className={`py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                      playerMode === 'audio'
+                        ? 'bg-[#7BAE9B] text-white shadow-2xs'
+                        : 'text-[#6E5C63]'
+                    }`}
+                  >
+                    {tr('Mặc định: MP3 / Offline', 'Default: Free MP3 / Offline')}
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-2.5">
@@ -1038,22 +1164,42 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                             {tr('Tham khảo:', 'Ref:')} {track.source}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTrack(track)}
-                          aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát nhạc', 'Play')}
-                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer transition ${
-                            isPlaying
-                              ? 'bg-[#3F7A61] text-white'
-                              : 'bg-[#FDF0F3] text-[#D65D76] hover:bg-[#FADCE4]'
-                          }`}
-                        >
-                          {isPlaying ? (
-                            <Pause className="w-4 h-4 fill-current" />
-                          ) : (
-                            <Play className="w-4 h-4 fill-current ml-0.5" />
-                          )}
-                        </button>
+                        <div className="flex flex-col gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTrack(track, 'youtube')}
+                            aria-label={tr('Phát YouTube', 'Play YouTube')}
+                            className={`px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
+                              isPlaying && playerMode === 'youtube'
+                                ? 'bg-[#C4302B] text-white'
+                                : 'bg-[#FEECEC] text-[#C4302B] hover:bg-[#FAD4D2]'
+                            }`}
+                          >
+                            {isPlaying && playerMode === 'youtube' ? (
+                              <Pause className="w-3 h-3 fill-current" />
+                            ) : (
+                              <Play className="w-3 h-3 fill-current" />
+                            )}
+                            YouTube
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTrack(track, 'audio')}
+                            aria-label={tr('Phát Audio', 'Play Audio')}
+                            className={`px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
+                              isPlaying && playerMode === 'audio'
+                                ? 'bg-[#3F7A61] text-white'
+                                : 'bg-[#EFF7F3] text-[#3F7A61] hover:bg-[#DCEFE6]'
+                            }`}
+                          >
+                            {isPlaying && playerMode === 'audio' ? (
+                              <Pause className="w-3 h-3 fill-current" />
+                            ) : (
+                              <Volume2 className="w-3 h-3" />
+                            )}
+                            {track.freeMp3Url ? 'MP3' : 'Audio'}
+                          </button>
+                        </div>
                       </div>
                     );
                   })
