@@ -23,6 +23,7 @@ describe('appPreferences & reminders', () => {
     expect(Object.keys(UI_COPY.vi.handbookTabs)).toEqual([
       'nutrition',
       'qa',
+      'prenatal',
       'benefits',
       'hospitals',
       'bag',
@@ -30,6 +31,7 @@ describe('appPreferences & reminders', () => {
     expect(Object.keys(UI_COPY.en.handbookTabs)).toEqual([
       'nutrition',
       'qa',
+      'prenatal',
       'benefits',
       'hospitals',
       'bag',

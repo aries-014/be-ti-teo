@@ -13,6 +13,7 @@ import {
   Hospital,
   Luggage,
   MapPin,
+  Music,
   Plus,
   RefreshCw,
   Search,
@@ -44,12 +45,15 @@ import {
   BABY_NAME_ELEMENTS,
   BABY_NAME_SUGGESTIONS,
   BIRTH_PLAN_OPTIONS,
+  PRENATAL_EDUCATION_ITEMS,
   PREGNANCY_QA_ITEMS,
   type NameElement,
+  type PrenatalSenseCategory,
 } from '../data/pregnancyCareExtras';
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
+import { computeGestationalInfo } from '../utils/pregnancyCalc';
 import {
   localizeChecklistItem,
   localizeFoodCategory,
@@ -87,9 +91,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   onToggleFavoriteName,
 }) => {
   const { lang, tr } = useAppLanguage();
-  const [subTab, setSubTab] = useState<'nutrition' | 'qa' | 'benefits' | 'hospitals' | 'bag'>('nutrition');
+  const [subTab, setSubTab] = useState<'nutrition' | 'qa' | 'prenatal' | 'benefits' | 'hospitals' | 'bag'>('nutrition');
   const [qaSearch, setQaSearch] = useState('');
   const [qaSafetyFilter, setQaSafetyFilter] = useState<'all' | 'safe' | 'caution' | 'avoid'>('all');
+  const [prenatalFilter, setPrenatalFilter] = useState<'all' | PrenatalSenseCategory>('all');
+  const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
   const [nameGenderFilter, setNameGenderFilter] = useState<'all' | 'girl' | 'boy' | 'nickname'>('all');
   const [nameElementFilter, setNameElementFilter] = useState<'all' | NameElement>('all');
   const [nameSurname, setNameSurname] = useState('');
@@ -113,6 +119,25 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   const [newItemLabel, setNewItemLabel] = useState('');
   const [newItemCat, setNewItemCat] = useState<ChecklistItem['category']>('mom');
+
+  const currentWeek = useMemo(() => {
+    if (!state.profile) return 20;
+    try {
+      return computeGestationalInfo(state.profile.inputMode, state.profile.referenceDate).week;
+    } catch {
+      return 20;
+    }
+  }, [state.profile]);
+
+  const filteredPrenatalItems = useMemo(() => {
+    return PRENATAL_EDUCATION_ITEMS.filter((item) => {
+      if (prenatalFilter !== 'all' && item.category !== prenatalFilter) return false;
+      if (prenatalWeekMatchOnly && (currentWeek < item.minWeek || currentWeek > item.maxWeek)) {
+        return false;
+      }
+      return true;
+    });
+  }, [prenatalFilter, prenatalWeekMatchOnly, currentWeek]);
 
   const filteredNames = useMemo(() => {
     const q = nameSearch.trim().toLowerCase();
@@ -261,11 +286,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   return (
     <div className="space-y-4 pb-4">
-      <div className="grid grid-cols-5 gap-1 p-1.5 bg-[#F5E9E4] rounded-2xl">
+      <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-[#F5E9E4] rounded-2xl">
         <button
           type="button"
           onClick={() => setSubTab('nutrition')}
-          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'nutrition' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -275,7 +300,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('qa')}
-          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'qa' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -284,8 +309,18 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('prenatal')}
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+            subTab === 'prenatal' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
+          }`}
+        >
+          <Music className="w-3.5 h-3.5 shrink-0" />
+          <span>{tabLabels.prenatal}</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('benefits')}
-          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'benefits' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -295,7 +330,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('hospitals')}
-          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'hospitals' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -305,7 +340,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('bag')}
-          className={`py-1.5 px-0.5 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
+          className={`py-1.5 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap ${
             subTab === 'bag' ? 'bg-white text-[#D65D76] shadow-xs' : 'text-[#6E5C63]'
           }`}
         >
@@ -321,12 +356,15 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
             <div className="bg-gradient-to-r from-[#FDF0F3] to-[#EEF5FA] rounded-3xl p-4 border border-[#F3E4E0]">
               <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
                 <HelpCircle className="w-4 h-4 text-[#D65D76]" />
-                {tr('Hỏi đáp Y khoa A–Z & Triệu chứng', 'Pregnancy Q&A & Symptoms A–Z')}
+                {tr(
+                  `Hỏi đáp Y khoa A–Z (${PREGNANCY_QA_ITEMS.length} chủ đề)`,
+                  `Pregnancy Q&A & Symptoms A–Z (${PREGNANCY_QA_ITEMS.length})`
+                )}
               </h3>
               <p className="text-xs text-[#6E5C63] mt-1">
                 {tr(
-                  'Tổng hợp giải đáp chuẩn từ What to Expect, BabyCenter, ACOG & Bộ Y tế cho những thắc mắc mẹ bầu hay gặp nhất.',
-                  'Evidence-based answers curated from What to Expect, BabyCenter & ACOG guidelines.'
+                  'Tổng hợp giải đáp từ Bộ Y tế VN, BV Từ Dũ, Phụ sản TW/HN, WHO, ACOG, RCOG, NHS, CDC & Mayo Clinic.',
+                  'Evidence-based answers from WHO, ACOG, RCOG, NHS, CDC, Mayo Clinic & Vietnam OB/GYN hospitals.'
                 )}
               </p>
             </div>
@@ -569,6 +607,125 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               </button>
             )}
           </section>
+        </div>
+      )}
+
+      {subTab === 'prenatal' && (
+        <div className="space-y-3">
+          <div className="bg-gradient-to-r from-[#FDF0F3] via-[#F7F1FA] to-[#EFF7F3] rounded-3xl p-4 border border-[#F3E4E0]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
+                  <Music className="w-4 h-4 text-[#E87A90]" />
+                  {tr('Thai giáo khoa học & Kết nối sớm', 'Evidence-Based Prenatal Bonding')}
+                </h3>
+                <p className="text-xs text-[#6E5C63] mt-1">
+                  {tr(
+                    'Hướng dẫn chính thống từ WHO, UNICEF Việt Nam, ACOG, AAP, NHS, Mayo Clinic & BV Từ Dũ / Phụ sản TW.',
+                    'Grounded in official guidance from WHO, UNICEF, ACOG, AAP, NHS, Mayo Clinic & leading maternity hospitals.'
+                  )}
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-white text-[#D65D76] text-[10px] font-bold border border-[#F3E4E0] shrink-0">
+                {tr(`Tuần ${currentWeek}`, `Week ${currentWeek}`)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex gap-1.5 flex-wrap">
+              {(
+                [
+                  { id: 'all', label: tr('Tất cả', 'All') },
+                  { id: 'auditory', label: tr('Thính giác', 'Auditory') },
+                  { id: 'tactile', label: tr('Xúc giác & Vận động', 'Tactile & Motion') },
+                  { id: 'emotional', label: tr('Cảm xúc', 'Emotional') },
+                  { id: 'visual_taste', label: tr('Ánh sáng & Vị giác', 'Light & Taste') },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setPrenatalFilter(cat.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition ${
+                    prenatalFilter === cat.id
+                      ? 'bg-[#E87A90] text-white'
+                      : 'bg-white text-[#6E5C63] border border-[#EFE0DC]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPrenatalWeekMatchOnly((v) => !v)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition shrink-0 ${
+                prenatalWeekMatchOnly
+                  ? 'bg-[#7BAE9B] text-white'
+                  : 'bg-[#EFF7F3] text-[#3F7A61]'
+              }`}
+            >
+              {tr(`Phù hợp tuần ${currentWeek}`, `Matches W${currentWeek}`)}
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {filteredPrenatalItems.map((item) => {
+              const matchesNow = currentWeek >= item.minWeek && currentWeek <= item.maxWeek;
+              const categoryMeta =
+                item.category === 'auditory'
+                  ? { label: tr('Thính giác', 'Auditory'), cls: 'bg-[#EEF5FA] text-[#3A6D8C]' }
+                  : item.category === 'tactile'
+                    ? { label: tr('Xúc giác & Vận động', 'Tactile'), cls: 'bg-[#FDF0F3] text-[#D65D76]' }
+                    : item.category === 'emotional'
+                      ? { label: tr('Cảm xúc', 'Emotional'), cls: 'bg-[#F3EEFA] text-[#6D4C9E]' }
+                      : { label: tr('Ánh sáng & Vị giác', 'Light & Taste'), cls: 'bg-[#FFF5E8] text-[#AD6B24]' };
+
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-3xl p-4 border border-[#F3E4E0] shadow-xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${categoryMeta.cls}`}>
+                          {categoryMeta.label}
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#7A686E]">
+                          {lang === 'en' ? item.recommendedWeeksEn : item.recommendedWeeksVi}
+                        </span>
+                        {matchesNow && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#3F7A61]">
+                            {tr('Phù hợp tuần này', 'For this week')}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="text-xs font-bold text-[#3D3136] leading-snug">
+                        {lang === 'en' ? item.titleEn : item.titleVi}
+                      </h4>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-[#5D4B52] leading-relaxed">
+                    {lang === 'en' ? item.howToEn : item.howToVi}
+                  </p>
+
+                  <div className="rounded-2xl bg-[#FFF8F1] border border-[#F5E4CF] px-3 py-2">
+                    <p className="text-[11px] text-[#9A5B18] leading-snug">
+                      <span className="font-bold">{tr('Lưu ý an toàn:', 'Safety note:')}</span>{' '}
+                      {lang === 'en' ? item.cautionEn : item.cautionVi}
+                    </p>
+                  </div>
+
+                  <p className="text-[10px] text-[#8A777D] font-semibold">
+                    {tr('Nguồn chính thống:', 'Official source:')} {item.source}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

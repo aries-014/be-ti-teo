@@ -217,6 +217,367 @@ export const PREGNANCY_QA_ITEMS: PregnancyQAItem[] = [
       'NEVER self-medicate with multi-symptom cold pills, Ibuprofen, or antibiotics. Use warm saline gargles and check with your OB/GYN before taking any medication.',
     source: 'Bộ Y tế VN / FDA',
   },
+  {
+    id: 'qa-cramps-edema',
+    safety: 'caution',
+    questionVi: 'Chuột rút bắp chân ban đêm và phù chân nhẹ xử lý thế nào?',
+    questionEn: 'How to relieve nighttime leg cramps and mild ankle swelling?',
+    answerVi:
+      'Phù nhẹ bàn chân chiều tối và chuột rút khá phổ biến ở tam cá nguyệt 2–3. Hãy kê cao chân khi nghỉ, gập duỗi cổ chân, uống đủ nước và bổ sung Canxi – Magie đúng chỉ định. Nếu phù đột ngột ở mặt/tay kèm đau đầu, hoa mắt hãy đi khám ngay để loại trừ tiền sản giật.',
+    answerEn:
+      'Mild ankle swelling and calf cramps are common in T2–T3. Elevate your feet, flex ankles gently, stay hydrated, and maintain prescribed Calcium/Magnesium. Seek urgent care if face/hand swelling appears suddenly with headache or blurred vision.',
+    source: 'Bệnh viện Từ Dũ / RCOG / NHS',
+  },
+  {
+    id: 'qa-gestational-diabetes',
+    safety: 'caution',
+    questionVi: 'Khi nào cần làm nghiệm pháp dung nạp đường huyết thai kỳ?',
+    questionEn: 'When should I screen for gestational diabetes (OGTT)?',
+    answerVi:
+      'Thường thực hiện ở tuần 24–28 thai kỳ (hoặc sớm hơn nếu mẹ có tiền sử gia đình, thừa cân, đa ối). Mẹ cần nhịn ăn 8–12 giờ trước khi lấy máu và uống nước đường 75g theo quy trình tại bệnh viện.',
+    answerEn:
+      'Routine screening runs at Weeks 24–28 (or earlier with risk factors) via a 75g oral glucose tolerance test after 8–12 hours of overnight fasting.',
+    source: 'Bộ Y tế VN / WHO / ADA',
+  },
+  {
+    id: 'qa-ultrasound-safety',
+    safety: 'safe',
+    questionVi: 'Siêu âm nhiều lần (2D, 4D, Doppler) có hại cho em bé không?',
+    questionEn: 'Are multiple pregnancy ultrasounds (2D/4D/Doppler) safe for baby?',
+    answerVi:
+      'Siêu âm chẩn đoán dùng sóng âm tần số cao không chứa tia X nên an toàn cho cả mẹ và bé khi thực hiện theo chỉ định y khoa. Tuy nhiên không cần siêu âm lạm dụng mỗi tuần nếu thai kỳ bình thường; ưu tiên đúng các mốc vàng 12, 22, 32 tuần.',
+    answerEn:
+      'Diagnostic ultrasound uses sound waves rather than ionizing radiation and is safe when clinically indicated. Stick to key milestone scans unless your doctor advises closer follow-up.',
+    source: 'WHO / Bệnh viện Phụ sản Hà Nội / ISUOG',
+  },
+  {
+    id: 'qa-vaccines-pregnancy',
+    safety: 'safe',
+    questionVi: 'Mẹ bầu cần tiêm phòng những mũi nào trong thai kỳ?',
+    questionEn: 'Which vaccinations are recommended during pregnancy?',
+    answerVi:
+      'Hai nhóm quan trọng hàng đầu gồm vắc-xin phòng uốn ván (VAT – theo lịch của Bộ Y tế từ quý 2) và cúm mùa / bạch hầu–ho gà–uốn ván (Tdap, thường tiêm tuần 27–36) giúp truyền kháng thể bảo vệ trẻ sơ sinh trong những tháng đầu đời.',
+    answerEn:
+      'Key vaccines include Tetanus (VAT), seasonal Influenza, and Tdap (often around Weeks 27–36) to pass protective antibodies to your newborn before their first shots.',
+    source: 'Bộ Y tế VN / CDC / WHO',
+  },
+  {
+    id: 'qa-caffeine-drinks',
+    safety: 'caution',
+    questionVi: 'Mẹ bầu uống cà phê, trà sữa hay trà thảo mộc được không?',
+    questionEn: 'Can pregnant moms drink coffee, milk tea, or herbal teas?',
+    answerVi:
+      'Giới hạn Caffeine dưới 200 mg/ngày (khoảng 1 ly cà phê pha loãng nhỏ hoặc 1–2 ly trà nhạt). Hạn chế trà sữa nhiều đường để tránh tiểu đường thai kỳ và kiểm tra kỹ nhãn trà thảo mộc (tránh cam thảo liều cao, ngải cứu cô đặc).',
+    answerEn:
+      'Keep total caffeine under 200 mg/day (~1 small cup of coffee). Limit sugary milk teas and check herbal tea ingredients carefully with your OB/GYN.',
+    source: 'ACOG / NHS / Viện Dinh dưỡng Quốc gia',
+  },
+  {
+    id: 'qa-massage-sauna',
+    safety: 'caution',
+    questionVi: 'Đi massage bầu, ngâm bồn nước nóng hay xông hơi có an toàn?',
+    questionEn: 'Are prenatal massage, hot tubs, and saunas safe?',
+    answerVi:
+      'Massage bầu chuyên biệt từ tam cá nguyệt 2 (nằm nghiêng, lực nhẹ, tránh bấm huyệt vùng thắt lưng dưới/cổ chân mạnh) giúp thư giãn tốt. Tuyệt đối TRÁNH xông hơi nóng hoặc ngâm bồn >38.5°C vì làm tăng thân nhiệt trung tâm ảnh hưởng thai nhi.',
+    answerEn:
+      'Gentle prenatal massage after Week 14 (side-lying, avoiding deep pressure points) helps ease aches. Strictly AVOID saunas and hot tubs (>38.5°C) due to overheating risks.',
+    source: 'Mayo Clinic / NHS / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'qa-severe-itching',
+    safety: 'caution',
+    questionVi: 'Ngứa bụng do rạn da khác gì ngứa nguy hiểm (ứ mật thai kỳ)?',
+    questionEn: 'How to distinguish normal stretch-mark itching from cholestasis?',
+    answerVi:
+      'Ngứa nhẹ vùng bụng căng rạn thường dịu khi dưỡng ẩm lành tính. Nếu mẹ ngứa dữ dội ở LÒNG BÀN TAY và LÒNG BÀN CHÂN (đặc biệt tăng về đêm), không nổi mẩn đỏ, cần xét nghiệm men gan/acid mật sớm để loại trừ ứ mật trong gan thai kỳ.',
+    answerEn:
+      'Mild belly itching responds well to gentle moisturizers. Intense itching on palms and soles — especially at night without a rash — warrants prompt liver/bile acid testing for obstetric cholestasis.',
+    source: 'RCOG / NHS / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'qa-dental-care',
+    safety: 'safe',
+    questionVi: 'Đau răng khi mang bầu có được trám răng hay chụp X-quang không?',
+    questionEn: 'Can I get dental fillings or dental X-rays while pregnant?',
+    answerVi:
+      'Khám và điều trị sâu răng, lấy cao răng rất cần thiết (tốt nhất ở tam cá nguyệt 2) vì viêm nha chu nặng liên quan nguy cơ sinh non. Nếu bắt buộc chụp X-quang nha khoa khẩn cấp, nha sĩ sẽ dùng tạp dề chì che chắn an toàn vùng bụng và tuyến giáp.',
+    answerEn:
+      'Routine dental cleanings and urgent fillings are safe (ideally in T2) and prevent gum infections. Emergency dental X-rays use a protective lead apron over abdomen and thyroid.',
+    source: 'ADA / ACOG / Bệnh viện Phụ sản Trung Ương',
+  },
+  {
+    id: 'qa-pets-cats',
+    safety: 'caution',
+    questionVi: 'Nhà nuôi mèo có cần tránh tiếp xúc khi mang thai không?',
+    questionEn: 'Is it safe to live with pet cats during pregnancy?',
+    answerVi:
+      'Mẹ vẫn có thể ôm ấp mèo cưng sạch sẽ, nhưng NHỜ NGƯỜI KHÁC dọn khay cát vệ sinh của mèo hằng ngày để phòng ký sinh trùng Toxoplasma gondii. Nếu buộc phải làm, hãy đeo găng tay, khẩu trang và rửa tay kỹ bằng xà phòng.',
+    answerEn:
+      'Cuddling healthy indoor cats is fine, but ask someone else to clean the litter box daily to prevent Toxoplasmosis. Wash hands thoroughly after touching soil or cat areas.',
+    source: 'CDC / NHS / What to Expect',
+  },
+  {
+    id: 'qa-amniotic-leak',
+    safety: 'avoid',
+    questionVi: 'Làm sao phân biệt rỉ nước ối với són tiểu hoặc khí hư thai kỳ?',
+    questionEn: 'How to tell amniotic fluid leakage apart from urine or discharge?',
+    answerVi:
+      'Nước ối thường trong hoặc hồng nhạt, không mùi khai (hoặc hơi tanh nhẹ), chảy rỉ rả liên tục khi đổi tư thế/ho mà mẹ không thể nín lại được. Khi nghi ngờ rỉ ối ở bất kỳ tuần thai nào, cần mặc băng vệ sinh sạch và ĐẾN BỆNH VIỆN NGAY.',
+    answerEn:
+      'Amniotic fluid is clear or pale-pink, odorless (unlike ammonia-scented urine), and keeps trickling continuously regardless of pelvic floor tightening. Go to the hospital promptly if suspected.',
+    source: 'Bệnh viện Phụ sản Hà Nội / NHS / ACOG',
+  },
+  {
+    id: 'qa-mucus-plug',
+    safety: 'caution',
+    questionVi: 'Ra dịch nhầy hồng (bong nút nhầy cổ tử cung) có phải sắp đẻ ngay?',
+    questionEn: 'Does losing the mucus plug mean labor starts immediately?',
+    answerVi:
+      'Bong nút nhầy là dấu hiệu cổ tử cung bắt đầu chuẩn bị chín muồi, nhưng chuyển dạ có thể diễn ra sau vài giờ đến vài ngày. Hãy theo dõi thêm cơn gò đều đặn hoặc vỡ ối; nếu ra máu đỏ tươi ồ ạt hoặc chưa đủ 37 tuần phải đi viện ngay.',
+    answerEn:
+      'Losing the mucus plug signals cervical softening, though labor may still be hours or days away. Monitor contractions and water breaking; seek immediate care for bright heavy bleeding or before 37 weeks.',
+    source: 'BabyCenter / RCOG / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'qa-morning-sickness-severe',
+    safety: 'caution',
+    questionVi: 'Ốm nghén nôn nhiều đến mức nào thì cần đi khám truyền dịch?',
+    questionEn: 'When does morning sickness (hyperemesis) require medical care?',
+    answerVi:
+      'Nếu mẹ nôn liên tục không giữ được nước/thức ăn quá 24 giờ, nước tiểu sẫm màu ít đi, sụt cân >5% hoặc chóng mặt choáng váng, hãy tới cơ sở sản khoa để bác sĩ đánh giá điện giải và kê thuốc chống nôn an toàn.',
+    answerEn:
+      'Seek medical evaluation if you cannot keep fluids down for 24+ hours, notice dark/scant urine, feel dizzy, or lose >5% pre-pregnancy weight (possible Hyperemesis Gravidarum).',
+    source: 'ACOG / Bệnh viện Phụ sản Trung Ương / WHO',
+  },
+];
+
+export type PrenatalSenseCategory =
+  | 'auditory'
+  | 'tactile'
+  | 'emotional'
+  | 'visual_taste';
+
+export interface PrenatalEducationItem {
+  id: string;
+  category: PrenatalSenseCategory;
+  minWeek: number;
+  maxWeek: number;
+  recommendedWeeksVi: string;
+  recommendedWeeksEn: string;
+  titleVi: string;
+  titleEn: string;
+  howToVi: string;
+  howToEn: string;
+  cautionVi: string;
+  cautionEn: string;
+  source: string;
+}
+
+export const PRENATAL_EDUCATION_ITEMS: PrenatalEducationItem[] = [
+  {
+    id: 'tg-mom-dad-voice',
+    category: 'auditory',
+    minWeek: 18,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 18 – 40',
+    recommendedWeeksEn: 'Weeks 18 – 40',
+    titleVi: 'Trò chuyện mỗi ngày với giọng nói ấm áp của Bố & Mẹ',
+    titleEn: 'Daily warm conversation from Mom & Dad',
+    howToVi:
+      'Thính giác thai nhi bắt đầu hoạt động từ tuần 16–18 và nghe rõ giọng bố mẹ qua thành bụng từ tuần 20–24. Mỗi ngày dành 10–15 phút gọi tên thân mật ở nhà, kể bé nghe về công việc, thời tiết hoặc tình yêu của cả nhà.',
+    howToEn:
+      'Fetal hearing develops around Weeks 16–18 and picks up parental voices clearly by Weeks 20–24. Spend 10–15 minutes daily calling baby’s nickname and sharing warm everyday moments.',
+    cautionVi: 'Nói chuyện ở âm lượng tự nhiên êm ái, đặc biệt khuyến khích giọng trầm của Bố vì âm tần thấp xuyên qua nước ối rất rõ.',
+    cautionEn: 'Speak in calm, affectionate tones — Dad’s lower vocal frequencies travel particularly well through amniotic fluid.',
+    source: 'UNICEF Việt Nam / ACOG / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'tg-music-lullaby',
+    category: 'auditory',
+    minWeek: 20,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 20 – 40',
+    recommendedWeeksEn: 'Weeks 20 – 40',
+    titleVi: 'Nghe nhạc dịu nhẹ & hát ru đúng chuẩn âm lượng an toàn',
+    titleEn: 'Gentle music & lullabies at safe volume levels',
+    howToVi:
+      'Mở nhạc giao hưởng nhẹ nhàng (Mozart, Vivaldi), nhạc không lời thiên nhiên hoặc mẹ tự hát ru dân gian 15–20 phút mỗi lần khi bé thức. Nên phát bằng loa ngoài đặt cách bụng 20–30 cm ở mức 50–65 dB.',
+    howToEn:
+      'Play soft classical, nature sounds, or sing gentle lullabies for 15–20 minutes when baby is awake using an external speaker 20–30 cm away at 50–65 dB.',
+    cautionVi: 'KHÔNG áp tai nghe trực tiếp lên thành bụng mẹ vì âm thanh khuếch đại qua nước ối có thể vượt ngưỡng an toàn cho ốc tai non nớt của bé.',
+    cautionEn: 'DO NOT press headphones directly against the belly — amplified sound in fluid can exceed safe decibels for delicate fetal ears.',
+    source: 'Bệnh viện Từ Dũ / AAP / Mayo Clinic',
+  },
+  {
+    id: 'tg-storytelling',
+    category: 'auditory',
+    minWeek: 24,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 24 – 40',
+    recommendedWeeksEn: 'Weeks 24 – 40',
+    titleVi: 'Đọc thơ, kể chuyện vào khung giờ cố định mỗi tối',
+    titleEn: 'Evening storytelling & poetry routine',
+    howToVi:
+      'Chọn 1–2 bài thơ ngắn, truyện thiếu nhi nhẹ nhàng và đọc đều vào cùng khung giờ mỗi tối. Nhịp điệu ngôn ngữ quen thuộc giúp bé nhận biết chu kỳ nghỉ ngơi và ghi nhớ ngữ điệu tiếng mẹ đẻ ngay trước khi chào đời.',
+    howToEn:
+      'Read short poems or gentle stories at a consistent bedtime hour. Familiar rhythm and cadence help baby recognize native speech patterns and daily calm cues.',
+    cautionVi: 'Giữ nhịp đọc chậm rãi, ngắt nghỉ tự nhiên; tránh các câu chuyện có nội dung căng thẳng, buồn bã hoặc âm thanh giật mình.',
+    cautionEn: 'Keep reading slow and soothing; skip tense plots or sudden loud sound effects.',
+    source: 'UNICEF Việt Nam / Bệnh viện Phụ sản Trung Ương',
+  },
+  {
+    id: 'tg-belly-massage',
+    category: 'tactile',
+    minWeek: 20,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 20 – 40',
+    recommendedWeeksEn: 'Weeks 20 – 40',
+    titleVi: 'Vuốt ve bụng nhẹ nhàng & tương tác đáp lại cú đạp',
+    titleEn: 'Gentle belly strokes & responding to kicks',
+    howToVi:
+      'Đặt lòng bàn tay ấm lên bụng, xoa thật nhẹ theo chiều vòng tròn hoặc vỗ nhè nhẹ vị trí bé vừa đạp rồi nói "Mẹ/Bố thấy con rồi nhé!". Thực hiện 5–10 phút giúp bé cảm nhận ranh giới cơ thể và tình yêu thương.',
+    howToEn:
+      'Rest warm palms gently over your bump, stroke slowly, or lightly tap back where baby kicked while greeting them warmly for 5–10 minutes.',
+    cautionVi: 'DỪNG NGAY nếu thấy tử cung gò cứng, đau bụng, ra máu hoặc mẹ thuộc nhóm dọa sinh non/nhau tiền đạo.',
+    cautionEn: 'STOP immediately if you feel uterine tightening/contractions, cramping, or have preterm labor / placenta previa risk.',
+    source: 'Bệnh viện Phụ sản Hà Nội / NHS / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'tg-kick-bonding',
+    category: 'tactile',
+    minWeek: 26,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 26 – 40',
+    recommendedWeeksEn: 'Weeks 26 – 40',
+    titleVi: 'Kết nối qua nhịp cử động thai & đếm bé đạp mỗi tối',
+    titleEn: 'Mindful kick counting & bonding time',
+    howToVi:
+      'Sau bữa tối khoảng 30–60 phút, mẹ nằm nghiêng trái thư giãn và dùng Bộ đếm bé đạp trong ứng dụng để vừa theo dõi sức khỏe thai (mục tiêu 10 cử động trong ≤ 2 giờ) vừa trò chuyện cùng con.',
+    howToEn:
+      'Rest on your left side 30–60 minutes after dinner and use the app’s Kick Counter to track wellness (10 movements in ≤ 2 hours) while bonding quietly.',
+    cautionVi: 'Nếu cử động thai giảm rõ rệt (<10 lần/2 giờ hoặc bé im ắng bất thường so với mọi ngày), hãy liên hệ cơ sở sản khoa ngay.',
+    cautionEn: 'Contact your maternity hospital promptly if fetal movements noticeably drop or fall below 10 kicks in 2 hours.',
+    source: 'ACOG / RCOG / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'tg-gentle-movement',
+    category: 'tactile',
+    minWeek: 12,
+    maxWeek: 39,
+    recommendedWeeksVi: 'Tuần 12 – 39',
+    recommendedWeeksEn: 'Weeks 12 – 39',
+    titleVi: 'Vận động nhịp nhàng (đi bộ, yoga bầu, Kegel) kích thích tiền đình',
+    titleEn: 'Gentle walking, prenatal yoga & pelvic floor exercises',
+    howToVi:
+      'Duy trì 20–30 phút đi bộ thong thả, yoga bầu cơ bản hoặc bài tập Kegel mỗi ngày khi bác sĩ cho phép. Nhịp bước đi êm ái tạo chuyển động đong đưa như chiếc nôi tự nhiên, tốt cho hệ tiền đình và giấc ngủ của thai nhi.',
+    howToEn:
+      'With medical clearance, enjoy 20–30 minutes of brisk walking, gentle prenatal yoga, or Kegel exercises. Smooth rhythmic movement stimulates baby’s developing vestibular balance.',
+    cautionVi: 'Tránh động tác bật nhảy, vặn xoắn bụng sâu hoặc nằm ngửa kéo dài từ tam cá nguyệt 2 trở đi.',
+    cautionEn: 'Avoid jumping, deep abdominal twists, or prolonged flat-back postures from Trimester 2 onward.',
+    source: 'WHO / ACOG / Bệnh viện Phụ sản Trung Ương',
+  },
+  {
+    id: 'tg-mindful-breathing',
+    category: 'emotional',
+    minWeek: 1,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Suốt thai kỳ (Tuần 1 – 40)',
+    recommendedWeeksEn: 'All trimesters (Weeks 1 – 40)',
+    titleVi: 'Thai giáo cảm xúc: Hít thở sâu 4–4–6 giảm căng thẳng cho mẹ',
+    titleEn: 'Emotional bonding: 4-4-6 deep breathing for calm hormones',
+    howToVi:
+      'Tâm trạng của mẹ ảnh hưởng trực tiếp qua hormone (Cortisol khi lo âu hoặc Endorphin/Oxytocin khi hạnh phúc). Hít vào bằng mũi 4 giây, giữ 4 giây, thở ra chậm 6 giây mỗi khi căng thẳng để ổn định nhịp tim cả mẹ và bé.',
+    howToEn:
+      'Maternal stress hormones cross the placenta while calm endorphins soothe baby. Practice 4s inhale, 4s hold, 6s slow exhale daily to steady both heart rates.',
+    cautionVi: 'Nếu mẹ thường xuyên buồn bã kéo dài, mất ngủ hoặc lo âu quá mức >2 tuần, đừng ngần ngại chia sẻ với chồng và bác sĩ để được hỗ trợ tâm lý thai kỳ.',
+    cautionEn: 'Seek supportive care from your OB/GYN if persistent sadness, insomnia, or intense anxiety lasts over 2 weeks.',
+    source: 'ACOG / Mayo Clinic / NHS',
+  },
+  {
+    id: 'tg-family-support',
+    category: 'emotional',
+    minWeek: 1,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Suốt thai kỳ (Tuần 1 – 40)',
+    recommendedWeeksEn: 'All trimesters (Weeks 1 – 40)',
+    titleVi: 'Gắn kết vợ chồng & nhật ký thai kỳ hạnh phúc',
+    titleEn: 'Partner bonding & positive pregnancy journaling',
+    howToVi:
+      'Cùng bố xem ảnh siêu âm, viết vài dòng nhật ký gửi con hoặc chia sẻ cảm xúc qua mục Gia đình trong ứng dụng. Sự đồng hành ấm áp của gia đình giúp giảm hẳn nguy cơ trầm cảm trước và sau sinh.',
+    howToEn:
+      'Review ultrasound photos together, jot love notes for baby, and share milestones with family. Strong partner support lowers prenatal and postpartum distress.',
+    cautionVi: 'Tránh tự tạo áp lực "phải thai giáo hoàn hảo" — sự bình an và thoải mái thực sự của mẹ chính là môi trường thai giáo tốt nhất.',
+    cautionEn: 'Avoid pressuring yourself over strict schedules — genuine maternal comfort and peace are the finest stimulation.',
+    source: 'WHO / UNICEF Việt Nam',
+  },
+  {
+    id: 'tg-sleep-rhythm',
+    category: 'emotional',
+    minWeek: 14,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 14 – 40',
+    recommendedWeeksEn: 'Weeks 14 – 40',
+    titleVi: 'Nhịp sinh hoạt điều độ & tư thế ngủ nghiêng trái tối ưu tưới máu',
+    titleEn: 'Consistent rest cycle & left-side sleep for placental flow',
+    howToVi:
+      'Ngủ đúng giờ trước 23h và nằm nghiêng trái kê gối chữ U/gối ôm giúp tối ưu lưu lượng máu, oxy qua nhau thai và hình thành đồng hồ sinh học ổn định cho bé.',
+    howToEn:
+      'Aim for regular bedtime hours and left-side sleeping with supportive pillows to maximize placental oxygen flow and steady circadian cues.',
+    cautionVi: 'Hạn chế màn hình điện thoại ánh sáng xanh 30 phút trước khi ngủ để Melatonin tiết ra tự nhiên.',
+    cautionEn: 'Dim screens 30 minutes before bed to support natural melatonin and restful sleep.',
+    source: 'NHS / BabyCenter / Bệnh viện Từ Dũ',
+  },
+  {
+    id: 'tg-natural-light',
+    category: 'visual_taste',
+    minWeek: 26,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 26 – 40',
+    recommendedWeeksEn: 'Weeks 26 – 40',
+    titleVi: 'Phản xạ ánh sáng tự nhiên & đón nắng sáng dịu nhẹ',
+    titleEn: 'Gentle natural daylight & Vitamin D morning walks',
+    howToVi:
+      'Từ tuần 26–28 mí mắt bé bắt đầu mở và cảm nhận sự khác biệt sáng/tối xuyên qua thành bụng. Mẹ đi dạo nơi có nắng sáng dịu (trước 9h hoặc sau 16h) giúp tổng hợp Vitamin D và giúp bé phân biệt nhịp ngày – đêm.',
+    howToEn:
+      'By Weeks 26–28 baby’s eyelids open and sense filtered brightness through the belly. Morning outdoor light (before 9 AM) supports Vitamin D and day-night cues.',
+    cautionVi: 'KHÔNG dùng đèn pin cường độ cao rọi trực tiếp sát bụng lâu vì dễ gây khó chịu hoặc giật mình cho thai nhi.',
+    cautionEn: 'DO NOT shine bright flashlights closely at your abdomen for long stretches — gentle ambient daylight is safer.',
+    source: 'Mayo Clinic / WHO / Bệnh viện Phụ sản Hà Nội',
+  },
+  {
+    id: 'tg-amniotic-taste',
+    category: 'visual_taste',
+    minWeek: 16,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Tuần 16 – 40',
+    recommendedWeeksEn: 'Weeks 16 – 40',
+    titleVi: 'Thai giáo vị giác qua nước ối bằng bữa ăn đa dạng rau củ sạch',
+    titleEn: 'Flavor exposure through amniotic fluid with varied whole foods',
+    howToVi:
+      'Chồi vị giác của bé hình thành từ tuần 13–16 và bé nuốt nước ối mỗi ngày. Các hương vị tự nhiên lành mạnh từ rau xanh, cà rốt, bí đỏ, trái cây tươi mẹ ăn sẽ truyền qua nước ối, giúp bé dễ làm quen vị ăn dặm về sau.',
+    howToEn:
+      'Fetal taste buds mature around Weeks 13–16. Healthy flavors from vegetables, fruits, and balanced meals infuse amniotic fluid, easing future infant solid-food acceptance.',
+    cautionVi: 'Tránh ăn đồ quá cay nóng, quá mặn, nhiều đường tinh luyện hoặc thực phẩm tái sống không đảm bảo vệ sinh.',
+    cautionEn: 'Avoid raw/undercooked items, excessive salt/sugar, and overly irritating spices.',
+    source: 'AAP / Monell Chemical Senses Center / Viện Dinh dưỡng Quốc gia',
+  },
+  {
+    id: 'tg-fresh-environment',
+    category: 'visual_taste',
+    minWeek: 1,
+    maxWeek: 40,
+    recommendedWeeksVi: 'Suốt thai kỳ (Tuần 1 – 40)',
+    recommendedWeeksEn: 'All trimesters (Weeks 1 – 40)',
+    titleVi: 'Khứu giác & không gian sống xanh sạch, tránh khói thuốc',
+    titleEn: 'Clean air, gentle natural scents & smoke-free space',
+    howToVi:
+      'Giữ phòng ngủ thoáng khí, ưu tiên hương tự nhiên rất nhẹ từ vỏ cam, bưởi hoặc trà gừng ấm giúp mẹ dễ chịu giảm nghén và giữ tinh thần thư thái.',
+    howToEn:
+      'Keep living spaces airy and enjoy very mild natural aromas like fresh citrus peel or warm ginger tea to ease nausea and relax.',
+    cautionVi: 'Tránh tuyệt đối khói thuốc lá (kể cả thuốc lá thụ động), tinh dầu nồng độ cao nguyên chất bôi trực tiếp lên da hoặc mùi hóa chất tẩy rửa.',
+    cautionEn: 'Strictly avoid secondhand smoke, harsh chemical fumes, and concentrated undiluted essential oils on skin.',
+    source: 'WHO / Bệnh viện Từ Dũ / NHS',
+  },
 ];
 
 export interface BirthPlanOption {
@@ -265,6 +626,12 @@ export const BABY_NAME_SUGGESTIONS: BabyNameItem[] = [
   { name: 'Bảo Ngọc', gender: 'girl', element: 'Kim', styleVi: 'Quý giá', styleEn: 'Treasured', meaningVi: 'Viên ngọc quý được cả gia đình nâng niu', meaningEn: 'Most treasured gem of the family' },
   { name: 'Thanh Tâm', gender: 'girl', element: 'Kim', styleVi: 'An nhiên', styleEn: 'Serene', meaningVi: 'Tâm hồn trong sáng, bình lặng và nhân hậu', meaningEn: 'Pure, peaceful, and kind-hearted' },
   { name: 'Thùy Anh', gender: 'girl', element: 'Kim', styleVi: 'Thông minh', styleEn: 'Smart & Gentle', meaningVi: 'Thùy mị dịu dàng mà vẫn tinh anh, lanh lợi', meaningEn: 'Gentle grace paired with sharp intellect' },
+  { name: 'Thiên Kim', gender: 'girl', element: 'Kim', styleVi: 'Quý giá', styleEn: 'Precious', meaningVi: 'Cô công chúa cành vàng lá ngọc, ngàn vàng khó đổi', meaningEn: 'Priceless golden daughter cherished by all' },
+  { name: 'Ngọc Hân', gender: 'girl', element: 'Kim', styleVi: 'Rạng rỡ', styleEn: 'Joyful', meaningVi: 'Viên ngọc mang đến niềm vui hân hoan mỗi ngày', meaningEn: 'Radiant jewel bringing gladness to the home' },
+  { name: 'Cát Tường', gender: 'girl', element: 'Kim', styleVi: 'May mắn', styleEn: 'Auspicious', meaningVi: 'Tốt lành, thuận lợi và viên mãn suốt đời', meaningEn: 'Good fortune, harmony, and lasting blessing' },
+  { name: 'Khánh Ngọc', gender: 'girl', element: 'Kim', styleVi: 'Cao quý', styleEn: 'Noble', meaningVi: 'Ngọc quý vang tiếng vui, thông tuệ và đoan trang', meaningEn: 'Joyful precious jade of noble grace' },
+  { name: 'Tâm Đan', gender: 'girl', element: 'Kim', styleVi: 'Chân thành', styleEn: 'Sincere', meaningVi: 'Tấm lòng son sắt, trong trẻo và giàu tình cảm', meaningEn: 'Pure-hearted, sincere, and warm' },
+  { name: 'Tú Anh', gender: 'girl', element: 'Kim', styleVi: 'Thanh tú', styleEn: 'Elegant', meaningVi: 'Xinh đẹp thanh tú, tài năng và khí chất', meaningEn: 'Refined beauty with bright talent' },
 
   { name: 'Quỳnh Nga', gender: 'girl', element: 'Mộc', styleVi: 'Dịu dàng', styleEn: 'Gentle', meaningVi: 'Đóa hoa quỳnh thơm ngát, thanh cao và mềm mại', meaningEn: 'Fragrant night-blooming flower — pure & soft' },
   { name: 'Khánh Linh', gender: 'girl', element: 'Mộc', styleVi: 'Linh hoạt', styleEn: 'Lively', meaningVi: 'Tiếng chuông khánh vui tươi, thông minh lanh lẹ', meaningEn: 'Joyful chime — bright and quick-witted' },
@@ -272,6 +639,12 @@ export const BABY_NAME_SUGGESTIONS: BabyNameItem[] = [
   { name: 'Trúc Quỳnh', gender: 'girl', element: 'Mộc', styleVi: 'Thanh nhã', styleEn: 'Refined', meaningVi: 'Ngay thẳng như trúc, thanh khiết như hoa quỳnh', meaningEn: 'Upright like bamboo and pure as epiphyllum' },
   { name: 'Ngọc Mai', gender: 'girl', element: 'Mộc', styleVi: 'Tươi vui', styleEn: 'Radiant', meaningVi: 'Cành mai vàng rạng rỡ mang xuân ấm áp về nhà', meaningEn: 'Radiant apricot blossom bringing spring warmth' },
   { name: 'Diễm Thảo', gender: 'girl', element: 'Mộc', styleVi: 'Mạnh mẽ', styleEn: 'Resilient', meaningVi: 'Xinh đẹp thanh tao nhưng nội tâm kiên cường', meaningEn: 'Delicate beauty with quiet inner strength' },
+  { name: 'Tuệ Lâm', gender: 'girl', element: 'Mộc', styleVi: 'Trí tuệ', styleEn: 'Wise', meaningVi: 'Khu rừng trí tuệ xanh tươi, sâu sắc và bản lĩnh', meaningEn: 'Lush forest of wisdom and poise' },
+  { name: 'Lan Chi', gender: 'girl', element: 'Mộc', styleVi: 'Cao quý', styleEn: 'Delicate', meaningVi: 'Cành cỏ lan thanh khiết, mềm mại mà kiên trì', meaningEn: 'Pure orchid branch — gentle and enduring' },
+  { name: 'Gia Linh', gender: 'girl', element: 'Mộc', styleVi: 'Lanh lợi', styleEn: 'Spirited', meaningVi: 'Tinh anh, nhanh nhẹn và mang phúc lộc cho gia đình', meaningEn: 'Lively blessing bringing warmth to family' },
+  { name: 'Tường Vy', gender: 'girl', element: 'Mộc', styleVi: 'Ngọt ngào', styleEn: 'Charming', meaningVi: 'Đóa hoa tường vy dịu dàng, đáng yêu và giàu lòng nhân ái', meaningEn: 'Sweet crape-myrtle blossom full of kindness' },
+  { name: 'Bích Diệp', gender: 'girl', element: 'Mộc', styleVi: 'Tươi mới', styleEn: 'Fresh', meaningVi: 'Chiếc lá ngọc xanh mướt, tràn đầy nhựa sống', meaningEn: 'Jade green leaf brimming with vitality' },
+  { name: 'Xuân Nghi', gender: 'girl', element: 'Mộc', styleVi: 'Đoan trang', styleEn: 'Poised', meaningVi: 'Dáng vẻ thanh lịch dịu dàng như tiết xuân ấm áp', meaningEn: 'Graceful bearing like gentle spring' },
 
   { name: 'Hoài An', gender: 'girl', element: 'Thủy', styleVi: 'An nhiên', styleEn: 'Peaceful', meaningVi: 'Mãi giữ được bình an, thư thái suốt cuộc đời', meaningEn: 'Everlasting peace and calm spirit' },
   { name: 'Thanh Hà', gender: 'girl', element: 'Thủy', styleVi: 'Mềm mại', styleEn: 'Graceful', meaningVi: 'Dòng sông xanh trong êm đềm trôi về biển lớn', meaningEn: 'Clear gentle river flowing calmly' },
@@ -279,18 +652,34 @@ export const BABY_NAME_SUGGESTIONS: BabyNameItem[] = [
   { name: 'Bích Ngọc', gender: 'girl', element: 'Thủy', styleVi: 'Trong sáng', styleEn: 'Pure', meaningVi: 'Viên ngọc bích xanh mát, dịu mắt quý giá', meaningEn: 'Clear jade stone — cool and precious' },
   { name: 'Lệ Thu', gender: 'girl', element: 'Thủy', styleVi: 'Đằm thắm', styleEn: 'Poetic', meaningVi: 'Nét đẹp mùa thu dịu dàng, sâu lắng', meaningEn: 'Soft, poetic charm of autumn' },
   { name: 'An Nhiên', gender: 'girl', element: 'Thủy', styleVi: 'An nhiên', styleEn: 'Serene', meaningVi: 'Ung dung tự tại, bình yên trước mọi đổi thay', meaningEn: 'Calm, untroubled, and serene through life' },
+  { name: 'Hương Giang', gender: 'girl', element: 'Thủy', styleVi: 'Dịu êm', styleEn: 'Poetic', meaningVi: 'Dòng sông thơm êm ả, tâm hồn sâu sắc nữ tính', meaningEn: 'Fragrant river — gentle, deep, and poetic' },
+  { name: 'Minh Thư', gender: 'girl', element: 'Thủy', styleVi: 'Tri thức', styleEn: 'Literate', meaningVi: 'Hiểu biết rộng, dịu dàng và tinh tế như trang sách hay', meaningEn: 'Well-read, refined, and bright-minded' },
+  { name: 'Phương Linh', gender: 'girl', element: 'Thủy', styleVi: 'Thanh nhã', styleEn: 'Graceful', meaningVi: 'Tỏa hương dịu nhẹ và linh hoạt trong cuộc sống', meaningEn: 'Fragrant, adaptable, and gentle spirit' },
+  { name: 'Hạ Băng', gender: 'girl', element: 'Thủy', styleVi: 'Trong trẻo', styleEn: 'Crisp & Pure', meaningVi: 'Sự mát lành thuần khiết giữa ngày hè rực nắng', meaningEn: 'Refreshing crystal clarity in warm summer' },
+  { name: 'Uyên Nhi', gender: 'girl', element: 'Thủy', styleVi: 'Nhỏ nhắn', styleEn: 'Sweet', meaningVi: 'Cô bé dịu dàng, uyên bác và dễ mến', meaningEn: 'Sweet, gentle, and thoughtful daughter' },
+  { name: 'Vân Khánh', gender: 'girl', element: 'Thủy', styleVi: 'Nhẹ nhàng', styleEn: 'Airy & Joyful', meaningVi: 'Áng mây vui vẻ mang lại điềm lành êm dịu', meaningEn: 'Auspicious gentle cloud bringing cheer' },
 
   { name: 'Minh Anh', gender: 'girl', element: 'Hỏa', styleVi: 'Thông minh', styleEn: 'Bright', meaningVi: 'Sáng suốt, tinh anh và tràn đầy năng lượng', meaningEn: 'Intelligent, perceptive, and radiant' },
   { name: 'Ngọc Ánh', gender: 'girl', element: 'Hỏa', styleVi: 'Rạng rỡ', styleEn: 'Shining', meaningVi: 'Ánh sáng ngọc ngà ấm áp soi rọi gia đình', meaningEn: 'Warm jewel light brightening every room' },
   { name: 'Quỳnh Anh', gender: 'girl', element: 'Hỏa', styleVi: 'Thông minh', styleEn: 'Clever', meaningVi: 'Vẻ đẹp thanh tao cùng trí tuệ nhạy bén', meaningEn: 'Graceful poise with sharp intellect' },
   { name: 'Diệp Anh', gender: 'girl', element: 'Hỏa', styleVi: 'Năng động', styleEn: 'Vibrant', meaningVi: 'Lá xanh tràn đầy nhựa sống, thông tuệ tài hoa', meaningEn: 'Vibrant green leaf — lively and talented' },
   { name: 'Khả Hân', gender: 'girl', element: 'Hỏa', styleVi: 'Vui vẻ', styleEn: 'Joyful', meaningVi: 'Dễ thương, luôn mang lại niềm vui tiếng cười', meaningEn: 'Charming and full of warm laughter' },
+  { name: 'Ánh Dương', gender: 'girl', element: 'Hỏa', styleVi: 'Tỏa sáng', styleEn: 'Sunshine', meaningVi: 'Vầng mặt trời rực rỡ, lạc quan và ấm áp', meaningEn: 'Bright sunshine — optimistic and warm' },
+  { name: 'Hồng Nhung', gender: 'girl', element: 'Hỏa', styleVi: 'Kiều diễm', styleEn: 'Velvet Rose', meaningVi: 'Bông hoa hồng nhung kiêu sa mà giàu tình cảm', meaningEn: 'Velvet rose — graceful and affectionate' },
+  { name: 'Nhật Lệ', gender: 'girl', element: 'Hỏa', styleVi: 'Rực rỡ', styleEn: 'Luminous', meaningVi: 'Vẻ đẹp rạng ngời ấm áp như ánh ban mai', meaningEn: 'Luminous beauty like morning sunlight' },
+  { name: 'Mai Phương', gender: 'girl', element: 'Hỏa', styleVi: 'Nổi bật', styleEn: 'Radiant', meaningVi: 'Đóa mai tỏa hương sắc rạng rỡ bốn phương', meaningEn: 'Blossom spreading warmth and fragrance' },
+  { name: 'Yến Nhi', gender: 'girl', element: 'Hỏa', styleVi: 'Nhanh nhẹn', styleEn: 'Lively', meaningVi: 'Chim én nhỏ lanh lợi mang mùa xuân tươi vui', meaningEn: 'Little swallow bringing springtime cheer' },
 
   { name: 'Minh Khuê', gender: 'girl', element: 'Thổ', styleVi: 'Trí tuệ', styleEn: 'Scholarly', meaningVi: 'Ngôi sao Khuê sáng tượng trưng cho học thức thanh cao', meaningEn: 'Shining star of wisdom and elegance' },
   { name: 'Gia Hân', gender: 'girl', element: 'Thổ', styleVi: 'Hạnh phúc', styleEn: 'Blessed', meaningVi: 'Niềm hân hoan may mắn ngập tràn tổ ấm', meaningEn: 'Joy and blessing filling the family home' },
   { name: 'Diệu Ân', gender: 'girl', element: 'Thổ', styleVi: 'Nhân hậu', styleEn: 'Gracious', meaningVi: 'Ân đức dịu dàng, biết yêu thương sẻ chia', meaningEn: 'Gentle grace and compassionate heart' },
   { name: 'Thảo Vy', gender: 'girl', element: 'Thổ', styleVi: 'Dịu dàng', styleEn: 'Sweet', meaningVi: 'Ngoan hiền, thanh tú và được mọi người yêu quý', meaningEn: 'Sweet, filial, and beloved by everyone' },
   { name: 'Bảo Vy', gender: 'girl', element: 'Thổ', styleVi: 'Quý báu', styleEn: 'Cherished', meaningVi: 'Cuộc sống bình an, vinh hoa và ấm êm', meaningEn: 'Cherished life of warmth and grace' },
+  { name: 'Tuệ Nhi', gender: 'girl', element: 'Thổ', styleVi: 'Thông tuệ', styleEn: 'Clever', meaningVi: 'Cô bé lanh lợi, giàu trí tuệ và hiếu thảo', meaningEn: 'Wise, perceptive, and affectionate child' },
+  { name: 'Bảo Hân', gender: 'girl', element: 'Thổ', styleVi: 'Niềm vui', styleEn: 'Delight', meaningVi: 'Bảo vật mang nụ cười hạnh phúc đến cho gia đình', meaningEn: 'Precious source of joy for parents' },
+  { name: 'Hiền Thục', gender: 'girl', element: 'Thổ', styleVi: 'Hiền hậu', styleEn: 'Virtuous', meaningVi: 'Nết na, nhân hậu và bình dị đáng mến', meaningEn: 'Gentle, virtuous, and heartwarming' },
+  { name: 'Châu Anh', gender: 'girl', element: 'Thổ', styleVi: 'Sáng suốt', styleEn: 'Bright Gem', meaningVi: 'Viên ngọc thông minh, kiên định và vững vàng', meaningEn: 'Bright pearl with steady spirit' },
+  { name: 'Đan Lê', gender: 'girl', element: 'Thổ', styleVi: 'Dịu êm', styleEn: 'Graceful', meaningVi: 'Vẻ đẹp cổ điển dịu dàng, trầm ổn và sâu sắc', meaningEn: 'Classic calm beauty with quiet depth' },
 
   // === BÉ TRAI (THEO NGŨ HÀNH & Ý NGHĨA - DATTENCON.NET / AVAKIDS) ===
   { name: 'Nguyên Bảo', gender: 'boy', element: 'Kim', styleVi: 'Phú quý', styleEn: 'Treasured', meaningVi: 'Báu vật nguyên vẹn, vững vàng và phú quý', meaningEn: 'Complete precious treasure of the family' },
@@ -298,27 +687,55 @@ export const BABY_NAME_SUGGESTIONS: BabyNameItem[] = [
   { name: 'Minh Huy', gender: 'boy', element: 'Kim', styleVi: 'Thông minh', styleEn: 'Brilliant', meaningVi: 'Ánh sáng rực rỡ, chí hướng cao xa', meaningEn: 'Radiant brilliance and high ambition' },
   { name: 'Đức Anh', gender: 'boy', element: 'Kim', styleVi: 'Tài đức', styleEn: 'Noble', meaningVi: 'Có đạo đức vững vàng và tài năng xuất chúng', meaningEn: 'Virtuous character and bright talent' },
   { name: 'Mạnh Khôi', gender: 'boy', element: 'Kim', styleVi: 'Mạnh mẽ', styleEn: 'Strong', meaningVi: 'Khỏe mạnh kiên cường và tuấn tú sáng sủa', meaningEn: 'Strong, resilient, and sharp-minded' },
+  { name: 'Khôi Nguyên', gender: 'boy', element: 'Kim', styleVi: 'Đứng đầu', styleEn: 'Distinguished', meaningVi: 'Điềm đạm, vững vàng và đỗ đạt xuất sắc', meaningEn: 'Composed, bright, and top-achieving' },
+  { name: 'Bảo Long', gender: 'boy', element: 'Kim', styleVi: 'Uy nghi', styleEn: 'Majestic', meaningVi: 'Rồng quý mạnh mẽ mang khí phách bảo vệ gia đình', meaningEn: 'Precious dragon — noble and protective' },
+  { name: 'Quốc Bảo', gender: 'boy', element: 'Kim', styleVi: 'Trân quý', styleEn: 'Rare Gem', meaningVi: 'Báu vật vô giá, chính trực và bản lĩnh', meaningEn: 'Priceless treasure of upright character' },
+  { name: 'Minh Quân', gender: 'boy', element: 'Kim', styleVi: 'Lãnh đạo', styleEn: 'Wise Leader', meaningVi: 'Người dẫn dắt sáng suốt, công minh và bản lĩnh', meaningEn: 'Bright, fair, and visionary leader' },
+  { name: 'Tuấn Kiệt', gender: 'boy', element: 'Kim', styleVi: 'Tài giỏi', styleEn: 'Talented', meaningVi: 'Tuấn tú xuất chúng, có tài và có chí lớn', meaningEn: 'Handsome, capable, and ambitious' },
 
   { name: 'Gia Bách', gender: 'boy', element: 'Mộc', styleVi: 'Vững chãi', styleEn: 'Steadfast', meaningVi: 'Hiên ngang vững vàng như cây bách của gia đình', meaningEn: 'Standing tall and resilient like a cypress' },
   { name: 'Nam Phong', gender: 'boy', element: 'Mộc', styleVi: 'Phóng khoáng', styleEn: 'Free-spirited', meaningVi: 'Cơn gió phương Nam mạnh mẽ, tự do và bản lĩnh', meaningEn: 'Strong southern breeze — free and bold' },
   { name: 'Đình Tùng', gender: 'boy', element: 'Mộc', styleVi: 'Kiên cường', styleEn: 'Resilient', meaningVi: 'Cây tùng vững chãi làm chỗ dựa tin cậy cho mọi người', meaningEn: 'Sturdy pine tree — dependable and strong' },
   { name: 'Hải Đăng', gender: 'boy', element: 'Mộc', styleVi: 'Dẫn lối', styleEn: 'Guiding Light', meaningVi: 'Ngọn hải đăng sáng soi đường vượt sóng gió', meaningEn: 'Steadfast lighthouse guiding safely ahead' },
+  { name: 'Tùng Lâm', gender: 'boy', element: 'Mộc', styleVi: 'Vững vàng', styleEn: 'Enduring', meaningVi: 'Rừng tùng xanh tốt, bền bỉ và che chở gia đình', meaningEn: 'Evergreen pine grove — strong and protective' },
+  { name: 'Bảo Lâm', gender: 'boy', element: 'Mộc', styleVi: 'Khoáng đạt', styleEn: 'Generous', meaningVi: 'Cánh rừng quý giàu sức sống và lòng bao dung', meaningEn: 'Precious forest of strength and warmth' },
+  { name: 'Xuân Bách', gender: 'boy', element: 'Mộc', styleVi: 'Tươi trẻ', styleEn: 'Vigorous', meaningVi: 'Tràn đầy sinh lực mùa xuân và kiên định như cây bách', meaningEn: 'Spring vitality paired with cypress strength' },
+  { name: 'Phúc Lâm', gender: 'boy', element: 'Mộc', styleVi: 'Phúc đức', styleEn: 'Abundant', meaningVi: 'Rừng phúc lộc sum suê, sống thiện lương và bình an', meaningEn: 'Forest of blessings, kindness, and peace' },
+  { name: 'Kiến Văn', gender: 'boy', element: 'Mộc', styleVi: 'Hiểu biết', styleEn: 'Knowledgeable', meaningVi: 'Ham học hỏi, tầm nhìn rộng và lịch lãm', meaningEn: 'Cultured, perceptive, and eager to learn' },
+  { name: 'Hoàng Bách', gender: 'boy', element: 'Mộc', styleVi: 'Chính trực', styleEn: 'Noble', meaningVi: 'Uy nghi, ngay thẳng và luôn tiến bước vững chãi', meaningEn: 'Majestic, upright, and steadily progressing' },
 
   { name: 'Minh Triết', gender: 'boy', element: 'Thủy', styleVi: 'Trí tuệ', styleEn: 'Wise', meaningVi: 'Thông minh sâu sắc, nhìn xa trông rộng', meaningEn: 'Deep wisdom and insightful mind' },
   { name: 'Trường An', gender: 'boy', element: 'Thủy', styleVi: 'An nhiên', styleEn: 'Lasting Peace', meaningVi: 'Cuộc đời dài lâu bình an, không sóng gió', meaningEn: 'Long life of harmony and peace' },
   { name: 'Hạo Nhiên', gender: 'boy', element: 'Thủy', styleVi: 'Ngay thẳng', styleEn: 'Noble & Free', meaningVi: 'Chính trực, khoáng đạt và sống an nhiên tự tại', meaningEn: 'Upright, expansive, and serene spirit' },
   { name: 'Huy Hoàng', gender: 'boy', element: 'Thủy', styleVi: 'Thành đạt', styleEn: 'Glorious', meaningVi: 'Sáng ngời rực rỡ, làm nên sự nghiệp lớn', meaningEn: 'Shining brightly with great achievement' },
   { name: 'Nhật Hải', gender: 'boy', element: 'Thủy', styleVi: 'Rộng mở', styleEn: 'Expansive', meaningVi: 'Bao dung rộng lớn như biển cả, ấm áp như mặt trời', meaningEn: 'Vast as the ocean and warm as the sun' },
+  { name: 'Gia Huy', gender: 'boy', element: 'Thủy', styleVi: 'Rạng danh', styleEn: 'Illustrious', meaningVi: 'Làm rạng rỡ gia phong, thông minh và hiếu nghĩa', meaningEn: 'Brightening the family name with wisdom' },
+  { name: 'Khải Minh', gender: 'boy', element: 'Thủy', styleVi: 'Sáng suốt', styleEn: 'Enlightened', meaningVi: 'Mở ra trí tuệ tươi sáng, khéo léo và thấu hiểu', meaningEn: 'Clear-minded, perceptive, and kind' },
+  { name: 'Minh Trí', gender: 'boy', element: 'Thủy', styleVi: 'Uyên bác', styleEn: 'Intellect', meaningVi: 'Trí tuệ minh mẫn, xử lý mọi việc điềm tĩnh', meaningEn: 'Sharp intellect and calm judgment' },
+  { name: 'Hoàng Quân', gender: 'boy', element: 'Thủy', styleVi: 'Chững chạc', styleEn: 'Composed', meaningVi: 'Chính trực, điềm đạm và đáng tin cậy', meaningEn: 'Principled, steady, and dependable' },
+  { name: 'Thanh Hải', gender: 'boy', element: 'Thủy', styleVi: 'Bình yên', styleEn: 'Calm Sea', meaningVi: 'Biển xanh phẳng lặng, tâm tính hiền hòa rộng lượng', meaningEn: 'Peaceful blue ocean — calm and generous' },
 
   { name: 'Nhật Minh', gender: 'boy', element: 'Hỏa', styleVi: 'Tỏa sáng', styleEn: 'Sunlit', meaningVi: 'Ánh mặt trời ấm áp, thông thái và tràn đầy nhiệt huyết', meaningEn: 'Warm sunlit wisdom and bright energy' },
   { name: 'Nhật Quang', gender: 'boy', element: 'Hỏa', styleVi: 'Rạng rỡ', styleEn: 'Radiant', meaningVi: 'Hào quang tươi sáng, mang lại hy vọng và may mắn', meaningEn: 'Bright sunlight bringing hope and joy' },
   { name: 'Thái Sơn', gender: 'boy', element: 'Hỏa', styleVi: 'Vững vàng', styleEn: 'Steadfast', meaningVi: 'Vững chãi như ngọn núi lớn, bản lĩnh trụ cột', meaningEn: 'Steady and majestic like a great mountain' },
   { name: 'Anh Dũng', gender: 'boy', element: 'Hỏa', styleVi: 'Dũng cảm', styleEn: 'Courageous', meaningVi: 'Can đảm, quyết đoán và đầy khí phách nam nhi', meaningEn: 'Brave, decisive, and spirited' },
+  { name: 'Đăng Khoa', gender: 'boy', element: 'Hỏa', styleVi: 'Học giỏi', styleEn: 'Scholarly', meaningVi: 'Thi cử đỗ đạt cao, sáng dạ và cầu tiến', meaningEn: 'Academic excellence and bright curiosity' },
+  { name: 'Quang Vinh', gender: 'boy', element: 'Hỏa', styleVi: 'Vẻ vang', styleEn: 'Honorable', meaningVi: 'Thành công rực rỡ, mang lại tự hào cho gia đình', meaningEn: 'Glorious achievement and honor' },
+  { name: 'Nhật Nam', gender: 'boy', element: 'Hỏa', styleVi: 'Ấm áp', styleEn: 'Warmhearted', meaningVi: 'Ánh nắng phương Nam rạng rỡ, hoạt bát và nhân ái', meaningEn: 'Warm southern sun — lively and kind' },
+  { name: 'Đức Minh', gender: 'boy', element: 'Hỏa', styleVi: 'Tài đức', styleEn: 'Virtuous', meaningVi: 'Đức độ sáng ngời kết hợp cùng sự thông tuệ', meaningEn: 'Shining moral character and bright mind' },
+  { name: 'Anh Kiệt', gender: 'boy', element: 'Hỏa', styleVi: 'Xuất chúng', styleEn: 'Heroic', meaningVi: 'Tài năng nổi bật, nhiệt huyết và quả cảm', meaningEn: 'Outstanding talent and courageous heart' },
+  { name: 'Minh Nhật', gender: 'boy', element: 'Hỏa', styleVi: 'Tươi sáng', styleEn: 'Bright Sun', meaningVi: 'Ánh dương rực sáng xua tan mọi u tối', meaningEn: 'Brilliant daylight bringing warmth and hope' },
 
   { name: 'Minh Khang', gender: 'boy', element: 'Thổ', styleVi: 'An khang', styleEn: 'Prosperous', meaningVi: 'Sáng suốt, khỏe mạnh, bình an và thịnh vượng', meaningEn: 'Wise, healthy, peaceful, and thriving' },
   { name: 'Gia Bảo', gender: 'boy', element: 'Thổ', styleVi: 'Quý giá', styleEn: 'Treasured', meaningVi: 'Kho báu quý giá nhất của gia đình hai bên', meaningEn: 'Most cherished treasure of the family' },
   { name: 'Thành Trung', gender: 'boy', element: 'Thổ', styleVi: 'Tin cậy', styleEn: 'Trustworthy', meaningVi: 'Trung thực, chín chắn và thành đạt bền vững', meaningEn: 'Honest, mature, and steadily successful' },
   { name: 'Thiên Ân', gender: 'boy', element: 'Thổ', styleVi: 'Phúc đức', styleEn: 'Blessed', meaningVi: 'Món quà ân đức trời ban cho cha mẹ', meaningEn: 'Heavenly grace gifted to parents' },
+  { name: 'Gia Hưng', gender: 'boy', element: 'Thổ', styleVi: 'Hưng thịnh', styleEn: 'Prosperous', meaningVi: 'Giúp gia đình ngày càng ấm êm, phát đạt', meaningEn: 'Bringing lasting prosperity to the home' },
+  { name: 'Gia Khánh', gender: 'boy', element: 'Thổ', styleVi: 'Hạnh phúc', styleEn: 'Celebrated', meaningVi: 'Niềm vui lớn và điềm lành của cả dòng họ', meaningEn: 'Great joy and blessing of the family' },
+  { name: 'Bảo An', gender: 'boy', element: 'Thổ', styleVi: 'Bình an', styleEn: 'Safe & Sound', meaningVi: 'Báu vật bình an, khỏe mạnh suốt một đời', meaningEn: 'Precious child blessed with lifelong safety' },
+  { name: 'Trọng Nghĩa', gender: 'boy', element: 'Thổ', styleVi: 'Nghĩa khí', styleEn: 'Loyal', meaningVi: 'Sống có tình có nghĩa, được bạn bè kính trọng', meaningEn: 'Loyal, principled, and deeply respected' },
+  { name: 'Trung Kiên', gender: 'boy', element: 'Thổ', styleVi: 'Kiên định', styleEn: 'Steadfast', meaningVi: 'Thẳng thắn, bền chí trước mọi thử thách', meaningEn: 'Steady, resolute, and faithful' },
+  { name: 'Phúc An', gender: 'boy', element: 'Thổ', styleVi: 'Viên mãn', styleEn: 'Blessed Peace', meaningVi: 'Cuộc sống đủ đầy phúc đức và an lành', meaningEn: 'Life full of blessings and serenity' },
 
   // === TÊN Ở NHÀ DỄ THƯƠNG (XU HƯỚNG AVAKIDS / MARRYBABY / CONCUNG) ===
   { name: 'Ken / Bon / Bin', gender: 'nickname', element: 'Chung', styleVi: 'Năng động', styleEn: 'Lively', meaningVi: 'Ngắn gọn hiện đại, gợi sự nhanh nhẹn hoạt bát (Bé trai)', meaningEn: 'Modern, energetic & quick-witted boy nicknames' },
@@ -327,5 +744,13 @@ export const BABY_NAME_SUGGESTIONS: BabyNameItem[] = [
   { name: 'Miu / Min / Su / Misa', gender: 'nickname', element: 'Chung', styleVi: 'Đáng yêu', styleEn: 'Cute', meaningVi: 'Tinh tế, ngọt ngào, lanh lợi (Bé gái quốc dân)', meaningEn: 'Sweet, observant, and charming girl nicknames' },
   { name: 'Dâu / Bơ / Cherry', gender: 'nickname', element: 'Chung', styleVi: 'Ngọt ngào', styleEn: 'Sweet', meaningVi: 'Trái cây xinh xắn, đáng yêu như công chúa nhỏ', meaningEn: 'Strawberry / Avocado / Cherry — sweet & adorable' },
   { name: 'Bé Mây / Sữa / Mochi', gender: 'nickname', element: 'Chung', styleVi: 'Êm ái', styleEn: 'Soft', meaningVi: 'Trắng trẻo, nhẹ nhàng, êm ái như đám mây nhỏ', meaningEn: 'Cloud / Milk / Mochi — soft, fair & gentle' },
+  { name: 'Sóc / Thỏ / Nhím', gender: 'nickname', element: 'Chung', styleVi: 'Linh hoạt', styleEn: 'Playful', meaningVi: 'Nhanh nhẹn, đáng yêu, tràn đầy năng lượng tuổi thơ', meaningEn: 'Squirrel / Bunny / Hedgehog — agile and cute' },
+  { name: 'Cốm / Bánh Mì / Kem', gender: 'nickname', element: 'Chung', styleVi: 'Thân thương', styleEn: 'Cozy', meaningVi: 'Thơm thảo, ngọt lành và gắn với hương vị Việt Nam', meaningEn: 'Young sticky rice / Baguette / Ice cream — cozy & sweet' },
+  { name: 'Tôm / Tép / Cá Heo', gender: 'nickname', element: 'Chung', styleVi: 'Khỏe khoắn', styleEn: 'Active', meaningVi: 'Bơi lội tung tăng khỏe mạnh, thông minh lanh lợi', meaningEn: 'Shrimp / Dolphin — energetic and smart' },
+  { name: 'Sunny / Moon / Rosie', gender: 'nickname', element: 'Chung', styleVi: 'Hiện đại', styleEn: 'Modern', meaningVi: 'Tươi sáng ấm áp như nắng mai, nhẹ nhàng như trăng', meaningEn: 'Cheerful modern English-inspired pet names' },
+  { name: 'Bim / Bông / Bún', gender: 'nickname', element: 'Chung', styleVi: 'Mềm mại', styleEn: 'Fluffy', meaningVi: 'Trắng mịn, dễ gọi, nghe là thấy muốn ôm ấp', meaningEn: 'Soft, cuddly, and easy to pronounce' },
+  { name: 'Milo / Coco / Latte', gender: 'nickname', element: 'Chung', styleVi: 'Cá tính', styleEn: 'Trendy', meaningVi: 'Ngọt ngào hiện đại, được nhiều ba mẹ trẻ yêu thích', meaningEn: 'Warm café-inspired trendy baby nicknames' },
+  { name: 'Gấu / Voi / Hổ Con', gender: 'nickname', element: 'Chung', styleVi: 'Vững vàng', styleEn: 'Sturdy', meaningVi: 'Mũm mĩm, khỏe mạnh và hay ăn chóng lớn', meaningEn: 'Bear / Elephant / Cub — chubby and healthy' },
+  { name: 'Xoài / Na / Mít / Táo', gender: 'nickname', element: 'Chung', styleVi: 'Dân gian', styleEn: 'Fruity', meaningVi: 'Trái cây quen thuộc, mong con khỏe mạnh ít ốm vặt', meaningEn: 'Mango / Custard apple / Apple — wholesome & cheerful' },
 ];
 

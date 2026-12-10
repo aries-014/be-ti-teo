@@ -278,6 +278,7 @@ export const UI_COPY = {
     handbookTabs: {
       nutrition: 'Dinh dưỡng',
       qa: 'Hỏi đáp & Tên',
+      prenatal: 'Thai giáo',
       benefits: 'Quyền lợi',
       hospitals: 'Gói viện',
       bag: 'Đi sinh',
@@ -296,6 +297,7 @@ export const UI_COPY = {
     handbookTabs: {
       nutrition: 'Nutrition',
       qa: 'Q&A & Names',
+      prenatal: 'Prenatal Ed',
       benefits: 'Benefits',
       hospitals: 'Hospitals',
       bag: 'Delivery',
