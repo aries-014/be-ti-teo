@@ -64,12 +64,12 @@ import {
   type PrenatalSenseCategory,
 } from '../data/pregnancyCareExtras';
 import {
-  PRENATAL_STORIES,
+  PRENATAL_STORIES_TOTAL_COUNT,
   STORY_SOURCES_SUMMARY,
   type PrenatalStoryItem,
   type StoryLengthType,
   type StoryOriginGroup,
-} from '../data/prenatalStoriesData';
+} from '../data/prenatalStoriesTypes';
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
@@ -126,6 +126,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [prenatalFilter, setPrenatalFilter] = useState<'all' | PrenatalSenseCategory>('all');
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
   const [prenatalView, setPrenatalView] = useState<'guides' | 'music' | 'stories'>('guides');
+  const [storiesCatalog, setStoriesCatalog] = useState<PrenatalStoryItem[]>([]);
+  const [storiesLoading, setStoriesLoading] = useState(false);
+  const storiesLoadStartedRef = useRef(false);
+  const [visibleStoryLimit, setVisibleStoryLimit] = useState(30);
   const [storySearch, setStorySearch] = useState('');
   const [storyLengthFilter, setStoryLengthFilter] = useState<'all' | StoryLengthType>('all');
   const [storyOriginFilter, setStoryOriginFilter] = useState<'all' | StoryOriginGroup>('all');
@@ -396,6 +400,31 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   }, []);
 
   useEffect(() => {
+    if (
+      (subTab === 'prenatal' || prenatalView === 'stories') &&
+      storiesCatalog.length === 0 &&
+      !storiesLoadStartedRef.current
+    ) {
+      storiesLoadStartedRef.current = true;
+      setStoriesLoading(true);
+      import('../data/prenatalStoriesData')
+        .then((mod) => {
+          setStoriesCatalog(mod.PRENATAL_STORIES);
+        })
+        .catch(() => {
+          storiesLoadStartedRef.current = false;
+        })
+        .finally(() => {
+          setStoriesLoading(false);
+        });
+    }
+  }, [subTab, prenatalView, storiesCatalog.length]);
+
+  useEffect(() => {
+    setVisibleStoryLimit(30);
+  }, [storySearch, storyLengthFilter, storyOriginFilter]);
+
+  useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const syncVoices = () => {
       try {
@@ -517,7 +546,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         // Ignore storage issues
       }
       if (speakingStoryId) {
-        const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+        const currentStory = storiesCatalog.find((s) => s.id === speakingStoryId);
         if (currentStory) {
           startSpeakingStory(
             currentStory,
@@ -534,6 +563,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       speakingParagraphIdx,
       speakingStoryId,
       startSpeakingStory,
+      storiesCatalog,
       storySpeechRate,
     ]
   );
@@ -548,7 +578,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         // Ignore storage issues
       }
       if (speakingStoryId) {
-        const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+        const currentStory = storiesCatalog.find((s) => s.id === speakingStoryId);
         if (currentStory) {
           startSpeakingStory(
             currentStory,
@@ -566,6 +596,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       speakingParagraphIdx,
       speakingStoryId,
       startSpeakingStory,
+      storiesCatalog,
     ]
   );
 
@@ -623,17 +654,17 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
   const storyCounts = useMemo(() => {
     return {
-      short: PRENATAL_STORIES.filter((s) => s.lengthType === 'short').length,
-      long: PRENATAL_STORIES.filter((s) => s.lengthType === 'long').length,
-      vietnam: PRENATAL_STORIES.filter((s) => s.originGroup === 'vietnam').length,
-      world: PRENATAL_STORIES.filter((s) => s.originGroup === 'world').length,
-      bonding: PRENATAL_STORIES.filter((s) => s.originGroup === 'bonding').length,
+      short: storiesCatalog.filter((s) => s.lengthType === 'short').length,
+      long: storiesCatalog.filter((s) => s.lengthType === 'long').length,
+      vietnam: storiesCatalog.filter((s) => s.originGroup === 'vietnam').length,
+      world: storiesCatalog.filter((s) => s.originGroup === 'world').length,
+      bonding: storiesCatalog.filter((s) => s.originGroup === 'bonding').length,
     };
-  }, []);
+  }, [storiesCatalog]);
 
   const filteredStories = useMemo(() => {
     const q = storySearch.trim().toLowerCase();
-    return PRENATAL_STORIES.filter((story) => {
+    return storiesCatalog.filter((story) => {
       if (storyLengthFilter !== 'all' && story.lengthType !== storyLengthFilter) return false;
       if (storyOriginFilter !== 'all' && story.originGroup !== storyOriginFilter) return false;
       if (!q) return true;
@@ -648,7 +679,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         story.moralEn.toLowerCase().includes(q)
       );
     });
-  }, [storySearch, storyLengthFilter, storyOriginFilter]);
+  }, [storiesCatalog, storySearch, storyLengthFilter, storyOriginFilter]);
 
   const filteredNutrition = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1167,8 +1198,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
                   {tr(
-                    `Kho truyện (${PRENATAL_STORIES.length})`,
-                    `Stories (${PRENATAL_STORIES.length})`
+                    `Kho truyện (${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT})`,
+                    `Stories (${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT})`
                   )}
                 </span>
               </button>
@@ -1484,7 +1515,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         const uri = e.target.value;
                         setManualSystemVoiceUri(uri);
                         if (speakingStoryId) {
-                          const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+                          const currentStory = storiesCatalog.find((s) => s.id === speakingStoryId);
                           if (currentStory) {
                             startSpeakingStory(
                               currentStory,
@@ -1706,8 +1737,8 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-white text-[#9D683D] text-[10px] font-bold border border-[#EFE2D3] shrink-0">
                     {tr(
-                      `Đã đọc ${readStoryIds.length}/${PRENATAL_STORIES.length}`,
-                      `Read ${readStoryIds.length}/${PRENATAL_STORIES.length}`
+                      `Đã đọc ${readStoryIds.length}/${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT}`,
+                      `Read ${readStoryIds.length}/${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT}`
                     )}
                   </span>
                 </div>
@@ -1812,7 +1843,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                         const uri = e.target.value;
                         setManualSystemVoiceUri(uri);
                         if (speakingStoryId) {
-                          const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+                          const currentStory = storiesCatalog.find((s) => s.id === speakingStoryId);
                           if (currentStory) {
                             startSpeakingStory(
                               currentStory,
@@ -1856,7 +1887,13 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div className="flex gap-1.5 flex-wrap">
                 {(
                   [
-                    { id: 'all', label: tr(`Tất cả (${PRENATAL_STORIES.length})`, `All (${PRENATAL_STORIES.length})`) },
+                    {
+                      id: 'all',
+                      label: tr(
+                        `Tất cả (${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT})`,
+                        `All (${storiesCatalog.length || PRENATAL_STORIES_TOTAL_COUNT})`
+                      ),
+                    },
                     { id: 'short', label: tr(`Truyện ngắn (${storyCounts.short})`, `Short (${storyCounts.short})`) },
                     { id: 'long', label: tr(`Truyện dài (${storyCounts.long})`, `Long (${storyCounts.long})`) },
                   ] as const
@@ -1918,7 +1955,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 ))}
               </div>
 
-              {filteredStories.length === 0 ? (
+              {storiesLoading && storiesCatalog.length === 0 ? (
+                <div className="bg-white rounded-2xl p-6 text-center border border-[#EFE2D3] text-xs text-[#6E5C63]">
+                  {tr('Đang tải kho 300 truyện cổ tích đầy đủ...', 'Loading 300 fairy tales catalog...')}
+                </div>
+              ) : filteredStories.length === 0 ? (
                 <div className="bg-white rounded-2xl p-6 text-center border border-[#EFE2D3] text-xs text-[#6E5C63]">
                   {tr(
                     'Không tìm thấy truyện phù hợp. Thử xóa từ khóa hoặc chọn "Tất cả".',
@@ -1927,7 +1968,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {filteredStories.map((story) => {
+                  {filteredStories.slice(0, visibleStoryLimit).map((story) => {
                     const isExpanded = expandedStoryId === story.id;
                     const isRead = readStoryIds.includes(story.id);
                     const isSpeaking = speakingStoryId === story.id;
@@ -2100,6 +2141,28 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       </article>
                     );
                   })}
+
+                  {filteredStories.length > visibleStoryLimit && (
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleStoryLimit((n) => n + 30)}
+                        className="flex-1 py-2.5 px-3 rounded-2xl bg-[#FFF3E6] hover:bg-[#FCE8D2] border border-[#F0DCC5] text-[#9D683D] text-xs font-bold cursor-pointer"
+                      >
+                        {tr(
+                          `Xem thêm 30 truyện (còn ${filteredStories.length - visibleStoryLimit} truyện)`,
+                          `Show 30 more (${filteredStories.length - visibleStoryLimit} remaining)`
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleStoryLimit(filteredStories.length)}
+                        className="py-2.5 px-3 rounded-2xl bg-white border border-[#EFE2D3] text-[#6E5C63] text-xs font-semibold cursor-pointer"
+                      >
+                        {tr(`Hiện cả ${filteredStories.length}`, `All ${filteredStories.length}`)}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
