@@ -2,11 +2,13 @@
 import {
   Apple,
   ArrowRight,
+  BookOpen,
   Building2,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Circle,
+  Clock,
   Disc3,
   ExternalLink,
   Heart,
@@ -61,6 +63,13 @@ import {
   type PrenatalMusicTrack,
   type PrenatalSenseCategory,
 } from '../data/pregnancyCareExtras';
+import {
+  PRENATAL_STORIES,
+  STORY_SOURCES_SUMMARY,
+  type PrenatalStoryItem,
+  type StoryLengthType,
+  type StoryOriginGroup,
+} from '../data/prenatalStoriesData';
 import { UI_COPY } from '../utils/appPreferences';
 import { fetchLiveHospitalRates } from '../utils/firebaseSync';
 import { useAppLanguage } from '../utils/i18n';
@@ -108,7 +117,21 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [qaSafetyFilter, setQaSafetyFilter] = useState<'all' | 'safe' | 'caution' | 'avoid'>('all');
   const [prenatalFilter, setPrenatalFilter] = useState<'all' | PrenatalSenseCategory>('all');
   const [prenatalWeekMatchOnly, setPrenatalWeekMatchOnly] = useState(false);
-  const [prenatalView, setPrenatalView] = useState<'guides' | 'music'>('guides');
+  const [prenatalView, setPrenatalView] = useState<'guides' | 'music' | 'stories'>('guides');
+  const [storySearch, setStorySearch] = useState('');
+  const [storyLengthFilter, setStoryLengthFilter] = useState<'all' | StoryLengthType>('all');
+  const [storyOriginFilter, setStoryOriginFilter] = useState<'all' | StoryOriginGroup>('all');
+  const [expandedStoryId, setExpandedStoryId] = useState<string | null>(null);
+  const [speakingStoryId, setSpeakingStoryId] = useState<string | null>(null);
+  const [storyFontLarge, setStoryFontLarge] = useState(false);
+  const [readStoryIds, setReadStoryIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('be-ti-teo-read-stories');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const [playerMode, setPlayerMode] = useState<'youtube' | 'audio'>('audio');
   const [musicVolume, setMusicVolume] = useState<number>(0.75);
@@ -344,6 +367,78 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       audioRef.current.volume = Math.max(0.05, Math.min(1, val));
     }
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const handleToggleStoryRead = useCallback((id: string) => {
+    setReadStoryIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+      try {
+        localStorage.setItem('be-ti-teo-read-stories', JSON.stringify(next));
+      } catch {
+        // Ignore storage quota issues
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleSpeakStory = useCallback(
+    (story: PrenatalStoryItem) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      if (speakingStoryId === story.id) {
+        window.speechSynthesis.cancel();
+        setSpeakingStoryId(null);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const title = lang === 'en' ? story.titleEn : story.titleVi;
+      const body = (lang === 'en' ? story.paragraphsEn : story.paragraphsVi).join(' ');
+      const moral = lang === 'en' ? story.moralEn : story.moralVi;
+      const utterance = new SpeechSynthesisUtterance(`${title}. ${body} ${moral}`);
+      utterance.lang = lang === 'en' ? 'en-US' : 'vi-VN';
+      utterance.rate = 0.92;
+      utterance.onend = () => setSpeakingStoryId(null);
+      utterance.onerror = () => setSpeakingStoryId(null);
+      setSpeakingStoryId(story.id);
+      window.speechSynthesis.speak(utterance);
+    },
+    [lang, speakingStoryId]
+  );
+
+  const storyCounts = useMemo(() => {
+    return {
+      short: PRENATAL_STORIES.filter((s) => s.lengthType === 'short').length,
+      long: PRENATAL_STORIES.filter((s) => s.lengthType === 'long').length,
+      vietnam: PRENATAL_STORIES.filter((s) => s.originGroup === 'vietnam').length,
+      world: PRENATAL_STORIES.filter((s) => s.originGroup === 'world').length,
+      bonding: PRENATAL_STORIES.filter((s) => s.originGroup === 'bonding').length,
+    };
+  }, []);
+
+  const filteredStories = useMemo(() => {
+    const q = storySearch.trim().toLowerCase();
+    return PRENATAL_STORIES.filter((story) => {
+      if (storyLengthFilter !== 'all' && story.lengthType !== storyLengthFilter) return false;
+      if (storyOriginFilter !== 'all' && story.originGroup !== storyOriginFilter) return false;
+      if (!q) return true;
+      return (
+        story.titleVi.toLowerCase().includes(q) ||
+        story.titleEn.toLowerCase().includes(q) ||
+        story.summaryVi.toLowerCase().includes(q) ||
+        story.summaryEn.toLowerCase().includes(q) ||
+        story.sourceLabelVi.toLowerCase().includes(q) ||
+        story.sourceLabelEn.toLowerCase().includes(q) ||
+        story.moralVi.toLowerCase().includes(q) ||
+        story.moralEn.toLowerCase().includes(q)
+      );
+    });
+  }, [storySearch, storyLengthFilter, storyOriginFilter]);
 
   const filteredNutrition = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -801,12 +896,15 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <div>
                 <h3 className="text-sm font-bold text-[#3D3136] flex items-center gap-1.5">
                   <Music className="w-4 h-4 text-[#E87A90]" />
-                  {tr('Thai giáo khoa học & Kho nhạc êm dịu', 'Prenatal Bonding & Music Library')}
+                  {tr(
+                    'Thai giáo khoa học, Kho nhạc & Kho truyện',
+                    'Prenatal Bonding, Music & Story Library'
+                  )}
                 </h3>
                 <p className="text-xs text-[#6E5C63] mt-1">
                   {tr(
-                    'Nguồn chính thống từ WHO, UNICEF, ACOG, AAP, RCOG, NHS, Mayo Clinic, Stanford, Johns Hopkins, CDC & BV Từ Dũ / Phụ sản TW / Hùng Vương.',
-                    'Official guidance from WHO, UNICEF, ACOG, AAP, RCOG, NHS, Mayo Clinic, Stanford, Johns Hopkins & leading maternity hospitals.'
+                    'Nguồn chính thống từ WHO, UNICEF, ACOG, AAP, RCOG, NHS & kho truyện cổ tích Việt Nam - Thế giới chọn lọc cho mẹ đọc cùng bé.',
+                    'Official guidance from WHO, UNICEF, ACOG, AAP, RCOG, NHS plus curated Vietnamese & World fairy tales to read to your baby.'
                   )}
                 </p>
               </div>
@@ -815,11 +913,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 mt-3 bg-white/80 p-1 rounded-2xl border border-[#F3E4E0]">
+            <div className="grid grid-cols-3 gap-1.5 mt-3 bg-white/80 p-1 rounded-2xl border border-[#F3E4E0]">
               <button
                 type="button"
                 onClick={() => setPrenatalView('guides')}
-                className={`py-1.5 px-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+                className={`py-1.5 px-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition ${
                   prenatalView === 'guides'
                     ? 'bg-[#E87A90] text-white shadow-2xs'
                     : 'text-[#6E5C63]'
@@ -833,17 +931,36 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
               <button
                 type="button"
                 onClick={() => setPrenatalView('music')}
-                className={`py-1.5 px-2 rounded-xl text-xs font-bold cursor-pointer transition flex items-center justify-center gap-1 ${
+                className={`py-1.5 px-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition flex items-center justify-center gap-1 ${
                   prenatalView === 'music'
                     ? 'bg-[#7BAE9B] text-white shadow-2xs'
                     : 'text-[#6E5C63]'
                 }`}
               >
-                <Disc3 className={`w-3.5 h-3.5 ${activeTrack ? 'animate-spin' : ''}`} />
-                {tr(
-                  `Kho nhạc (${PRENATAL_MUSIC_TRACKS.length} + ${PRENATAL_CLASSIC_WORKS.length})`,
-                  `Music (${PRENATAL_MUSIC_TRACKS.length} + ${PRENATAL_CLASSIC_WORKS.length})`
-                )}
+                <Disc3 className={`w-3.5 h-3.5 shrink-0 ${activeTrack ? 'animate-spin' : ''}`} />
+                <span className="truncate">
+                  {tr(
+                    `Kho nhạc (${PRENATAL_MUSIC_TRACKS.length})`,
+                    `Music (${PRENATAL_MUSIC_TRACKS.length})`
+                  )}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrenatalView('stories')}
+                className={`py-1.5 px-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition flex items-center justify-center gap-1 ${
+                  prenatalView === 'stories'
+                    ? 'bg-[#C48B5C] text-white shadow-2xs'
+                    : 'text-[#6E5C63]'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {tr(
+                    `Kho truyện (${PRENATAL_STORIES.length})`,
+                    `Stories (${PRENATAL_STORIES.length})`
+                  )}
+                </span>
               </button>
             </div>
           </div>
@@ -1241,6 +1358,300 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   ))}
                 </div>
               </section>
+            </div>
+          ) : prenatalView === 'stories' ? (
+            <div className="space-y-3">
+              <div className="bg-gradient-to-br from-[#FFF9F2] to-[#FFFDF9] rounded-2xl p-3.5 border border-[#EFE2D3] space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-[#C48B5C]" />
+                      {tr(
+                        'Kho truyện cổ tích ngắn & dài cho mẹ bầu',
+                        'Curated Short & Long Fairy Tales'
+                      )}
+                    </h4>
+                    <p className="text-[11px] text-[#6E5C63] mt-0.5 leading-snug">
+                      {tr(
+                        'Đọc chậm bằng giọng ấm áp của bố mẹ giúp bé làm quen nhịp điệu ngôn ngữ và gắn kết cảm xúc mỗi tối.',
+                        'Reading aloud slowly in a warm parental voice helps your baby bond with familiar rhythms and soothing emotions.'
+                      )}
+                    </p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[#9D683D] text-[10px] font-bold border border-[#EFE2D3] shrink-0">
+                    {tr(
+                      `Đã đọc ${readStoryIds.length}/${PRENATAL_STORIES.length}`,
+                      `Read ${readStoryIds.length}/${PRENATAL_STORIES.length}`
+                    )}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {STORY_SOURCES_SUMMARY.map((src) => (
+                    <span
+                      key={src}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-white/90 text-[#7A6355] border border-[#F0E4D7]"
+                    >
+                      {src}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#A69299] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={storySearch}
+                  onChange={(e) => setStorySearch(e.target.value)}
+                  placeholder={tr(
+                    'Tìm tên truyện, nguồn cổ tích, nhân vật...',
+                    'Search story titles, fairy tale collections, themes...'
+                  )}
+                  className="w-full pl-9 pr-4 py-2.5 bg-white border border-[#EFE2D3] rounded-2xl text-xs text-[#3D3136] placeholder-[#B09FA6] focus:outline-none focus:border-[#C48B5C]"
+                />
+              </div>
+
+              <div className="flex gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: 'all', label: tr(`Tất cả (${PRENATAL_STORIES.length})`, `All (${PRENATAL_STORIES.length})`) },
+                    { id: 'short', label: tr(`Truyện ngắn (${storyCounts.short})`, `Short (${storyCounts.short})`) },
+                    { id: 'long', label: tr(`Truyện dài (${storyCounts.long})`, `Long (${storyCounts.long})`) },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setStoryLengthFilter(item.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                      storyLengthFilter === item.id
+                        ? 'bg-[#C48B5C] text-white'
+                        : 'bg-white text-[#6E5C63] border border-[#EFE2D3]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: 'all', label: tr('Mọi nguồn', 'All sources') },
+                    {
+                      id: 'vietnam',
+                      label: tr(
+                        `Cổ tích Việt Nam (${storyCounts.vietnam})`,
+                        `Vietnamese Tales (${storyCounts.vietnam})`
+                      ),
+                    },
+                    {
+                      id: 'world',
+                      label: tr(
+                        `Andersen · Grimm · Aesop (${storyCounts.world})`,
+                        `World Classics (${storyCounts.world})`
+                      ),
+                    },
+                    {
+                      id: 'bonding',
+                      label: tr(
+                        `Thai giáo êm dịu (${storyCounts.bonding})`,
+                        `Prenatal Bonding (${storyCounts.bonding})`
+                      ),
+                    },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setStoryOriginFilter(item.id)}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold cursor-pointer transition ${
+                      storyOriginFilter === item.id
+                        ? 'bg-[#3D3136] text-white'
+                        : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredStories.length === 0 ? (
+                <div className="bg-white rounded-2xl p-6 text-center border border-[#EFE2D3] text-xs text-[#6E5C63]">
+                  {tr(
+                    'Không tìm thấy truyện phù hợp. Thử xóa từ khóa hoặc chọn "Tất cả".',
+                    'No matching stories found. Try clearing your search or selecting "All".'
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {filteredStories.map((story) => {
+                    const isExpanded = expandedStoryId === story.id;
+                    const isRead = readStoryIds.includes(story.id);
+                    const isSpeaking = speakingStoryId === story.id;
+                    const originBadge =
+                      story.originGroup === 'vietnam'
+                        ? tr('Cổ tích Việt Nam', 'Vietnamese Tale')
+                        : story.originGroup === 'world'
+                          ? tr('Cổ tích Thế giới', 'World Classic')
+                          : tr('Truyện thai giáo', 'Prenatal Story');
+
+                    return (
+                      <article
+                        key={story.id}
+                        className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] shadow-2xs space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                story.originGroup === 'vietnam'
+                                  ? 'bg-[#FDF0F3] text-[#D65D76]'
+                                  : story.originGroup === 'world'
+                                    ? 'bg-[#EEF5FF] text-[#4572A7]'
+                                    : 'bg-[#EFF7F3] text-[#4E8570]'
+                              }`}
+                            >
+                              {originBadge}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                story.lengthType === 'short'
+                                  ? 'bg-[#FFF5E8] text-[#B37338]'
+                                  : 'bg-[#F4EEFA] text-[#7D5AA6]'
+                              }`}
+                            >
+                              {story.lengthType === 'short'
+                                ? tr('Truyện ngắn', 'Short Story')
+                                : tr('Truyện dài', 'Long Story')}
+                            </span>
+                            <span className="text-[10px] text-[#8E7C84] inline-flex items-center gap-0.5">
+                              <Clock className="w-3 h-3" />
+                              {tr(`${story.readMinutes} phút`, `${story.readMinutes} min`)}
+                            </span>
+                          </div>
+                          {isRead && (
+                            <span className="text-[10px] font-bold text-[#4E8570] bg-[#EFF7F3] px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0">
+                              <CheckCircle2 className="w-3 h-3" />
+                              {tr('Đã đọc', 'Read')}
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <h4 className="text-sm font-bold text-[#3D3136] leading-snug">
+                            {lang === 'en' ? story.titleEn : story.titleVi}
+                          </h4>
+                          <p className="text-[11px] font-medium text-[#9D683D] mt-0.5">
+                            {lang === 'en' ? story.sourceLabelEn : story.sourceLabelVi}
+                          </p>
+                        </div>
+
+                        <p className="text-xs text-[#5E4D54] leading-relaxed">
+                          {lang === 'en' ? story.summaryEn : story.summaryVi}
+                        </p>
+
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedStoryId((prev) => (prev === story.id ? null : story.id))
+                            }
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5 ${
+                              isExpanded
+                                ? 'bg-[#3D3136] text-white'
+                                : 'bg-[#FFF3E6] text-[#9D683D] border border-[#F0DCC5]'
+                            }`}
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            {isExpanded
+                              ? tr('Thu gọn truyện', 'Collapse story')
+                              : tr('Đọc truyện ngay', 'Read story')}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStoryRead(story.id)}
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer transition inline-flex items-center gap-1 ${
+                              isRead
+                                ? 'bg-[#EFF7F3] text-[#4E8570] border border-[#C8E3D7]'
+                                : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                            }`}
+                          >
+                            {isRead ? (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            ) : (
+                              <Circle className="w-3.5 h-3.5" />
+                            )}
+                            {isRead ? tr('Đã đọc', 'Read') : tr('Đánh dấu đã đọc', 'Mark read')}
+                          </button>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="mt-2 bg-[#FFFDF9] rounded-2xl p-3.5 border border-[#EFE2D3] space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#F3E8DC] pb-2">
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setStoryFontLarge((v) => !v)}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-[#EFE2D3] text-[#6E5C63] cursor-pointer"
+                                >
+                                  {storyFontLarge ? tr('Cỡ chữ nhỏ (A-)', 'Smaller (A-)') : tr('Cỡ chữ to (A+)', 'Larger (A+)')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSpeakStory(story)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
+                                    isSpeaking
+                                      ? 'bg-[#E87A90] text-white'
+                                      : 'bg-white border border-[#EFE2D3] text-[#6E5C63]'
+                                  }`}
+                                >
+                                  {isSpeaking ? (
+                                    <>
+                                      <Square className="w-3 h-3" />
+                                      {tr('Dừng đọc', 'Stop TTS')}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="w-3 h-3" />
+                                      {tr('Nghe máy đọc', 'Read aloud')}
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2.5">
+                              {(lang === 'en' ? story.paragraphsEn : story.paragraphsVi).map(
+                                (paragraph, idx) => (
+                                  <p
+                                    key={idx}
+                                    className={`${
+                                      storyFontLarge ? 'text-sm' : 'text-[13px]'
+                                    } text-[#3D3136] leading-relaxed`}
+                                  >
+                                    {paragraph}
+                                  </p>
+                                )
+                              )}
+                            </div>
+
+                            <div className="bg-[#FDF0F3] rounded-xl p-2.5 border border-[#F3DCE2]">
+                              <p className="text-[11px] font-bold text-[#D65D76]">
+                                {tr('Lời nhắn dịu dàng gửi bé:', 'Gentle message for baby:')}
+                              </p>
+                              <p className="text-xs text-[#4A3B40] mt-0.5 leading-snug">
+                                {lang === 'en' ? story.moralEn : story.moralVi}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : (
             <>
