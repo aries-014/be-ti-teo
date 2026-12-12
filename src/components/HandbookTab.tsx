@@ -76,8 +76,10 @@ import { useAppLanguage } from '../utils/i18n';
 import { computeGestationalInfo } from '../utils/pregnancyCalc';
 import { stopPrenatalAudio } from '../utils/prenatalAudio';
 import {
+  REGIONAL_VOICE_PROFILES,
   STORY_SPEED_PRESETS,
   STORY_VOICE_PROFILES,
+  STYLE_VOICE_PROFILES,
   clampReadingRate,
   computeEffectiveSpeechParams,
   getVoiceProfileById,
@@ -129,7 +131,11 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [storiesCatalog, setStoriesCatalog] = useState<PrenatalStoryItem[]>([]);
   const [storiesLoading, setStoriesLoading] = useState(false);
   const storiesLoadStartedRef = useRef(false);
-  const [visibleStoryLimit, setVisibleStoryLimit] = useState(30);
+  const STORIES_PER_PAGE = 20;
+  const [storyPage, setStoryPage] = useState(1);
+  const storyListTopRef = useRef<HTMLDivElement | null>(null);
+  const pauseTimerRef = useRef<number | null>(null);
+  const [voiceGroupTab, setVoiceGroupTab] = useState<'all' | 'regional' | 'style'>('all');
   const [storySearch, setStorySearch] = useState('');
   const [storyLengthFilter, setStoryLengthFilter] = useState<'all' | StoryLengthType>('all');
   const [storyOriginFilter, setStoryOriginFilter] = useState<'all' | StoryOriginGroup>('all');
@@ -421,7 +427,7 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   }, [subTab, prenatalView, storiesCatalog.length]);
 
   useEffect(() => {
-    setVisibleStoryLimit(30);
+    setStoryPage(1);
   }, [storySearch, storyLengthFilter, storyOriginFilter]);
 
   useEffect(() => {
@@ -439,12 +445,20 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     return () => {
       window.speechSynthesis.removeEventListener?.('voiceschanged', syncVoices);
       speechRunRef.current += 1;
+      if (pauseTimerRef.current !== null) {
+        window.clearTimeout(pauseTimerRef.current);
+        pauseTimerRef.current = null;
+      }
       window.speechSynthesis.cancel();
     };
   }, []);
 
   const stopStorySpeech = useCallback(() => {
     speechRunRef.current += 1;
+    if (pauseTimerRef.current !== null) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -463,6 +477,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       speechRunRef.current += 1;
       const runId = speechRunRef.current;
+      if (pauseTimerRef.current !== null) {
+        window.clearTimeout(pauseTimerRef.current);
+        pauseTimerRef.current = null;
+      }
       window.speechSynthesis.cancel();
 
       const profile = getVoiceProfileById(voiceId);
@@ -510,7 +528,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
         if (sysVoice) utterance.voice = sysVoice;
         utterance.pitch = pitch;
         utterance.rate = rate;
-        utterance.onend = speakNext;
+        utterance.onend = () => {
+          if (speechRunRef.current !== runId) return;
+          pauseTimerRef.current = window.setTimeout(speakNext, profile.pauseMs);
+        };
         utterance.onerror = () => {
           if (speechRunRef.current === runId) {
             setSpeakingStoryId(null);
@@ -680,6 +701,25 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
       );
     });
   }, [storiesCatalog, storySearch, storyLengthFilter, storyOriginFilter]);
+
+  const totalStoryPages = Math.max(1, Math.ceil(filteredStories.length / STORIES_PER_PAGE));
+  const safeStoryPage = Math.min(storyPage, totalStoryPages);
+  const paginatedStories = useMemo(() => {
+    const start = (safeStoryPage - 1) * STORIES_PER_PAGE;
+    return filteredStories.slice(start, start + STORIES_PER_PAGE);
+  }, [filteredStories, safeStoryPage]);
+
+  const handleChangeStoryPage = useCallback((nextPage: number) => {
+    setStoryPage(nextPage);
+    setExpandedStoryId(null);
+    storyListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const activeVoiceProfile = useMemo(() => getVoiceProfileById(selectedVoiceId), [selectedVoiceId]);
+  const activeSpeechParams = useMemo(
+    () => computeEffectiveSpeechParams(activeVoiceProfile, storySpeechRate),
+    [activeVoiceProfile, storySpeechRate]
+  );
 
   const filteredNutrition = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1426,50 +1466,182 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
               {/* Music Search & Genre Tabs */}
               <div className="space-y-2">
-                <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-2.5 shadow-2xs">
+                <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-                    <Volume2 className="w-4 h-4 text-[#E87A90]" />
-                    {tr(
-                      `Giọng đọc truyện (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
-                      `Reading Voices (${STORY_VOICE_PROFILES.length} styles) & Speed`
-                    )}
-                  </h4>
+                  <div>
+                    <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                      <Volume2 className="w-4 h-4 text-[#E87A90]" />
+                      {tr(
+                        `Bộ giọng đọc tách riêng (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
+                        `Separated Voice Profiles (${STORY_VOICE_PROFILES.length}) & Speed`
+                      )}
+                    </h4>
+                    <p className="text-[10px] text-[#7A686E] mt-0.5">
+                      {tr(
+                        'Chia rõ giọng vùng miền Bắc · Trung · Nam (Nam/Nữ chuẩn) và giọng theo phong cách Sôi nổi · Trầm ấm · Chừng mực.',
+                        'Separated into Regional Vietnamese (North/Central/South Male & Female) and Style/Mood presets.'
+                      )}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={handlePreviewVoice}
-                    className="px-2.5 py-1 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shrink-0"
                   >
                     <Play className="w-3 h-3 fill-current" />
-                    {tr('Đọc thử giọng', 'Test voice')}
+                    {tr('Đọc thử giọng này', 'Test selected voice')}
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5">
-                  {STORY_VOICE_PROFILES.map((voice) => {
-                    const selected = selectedVoiceId === voice.id;
-                    return (
-                      <button
-                        key={voice.id}
-                        type="button"
-                        onClick={() => handleSelectStoryVoice(voice.id)}
-                        className={`text-left px-2.5 py-1.5 rounded-xl border text-[11px] cursor-pointer transition ${
-                          selected
-                            ? 'bg-[#FDF0F3] border-[#E87A90] text-[#9E354D] font-bold shadow-2xs'
-                            : 'bg-[#FAF6F4] border-[#EFE2D3] text-[#5D4B52] hover:bg-white'
-                        }`}
-                      >
-                        <div className="truncate">{lang === 'en' ? voice.nameEn : voice.nameVi}</div>
-                      </button>
-                    );
-                  })}
+                <div className="flex gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { id: 'all', label: tr(`Tất cả (${STORY_VOICE_PROFILES.length})`, `All (${STORY_VOICE_PROFILES.length})`) },
+                      {
+                        id: 'regional',
+                        label: tr(
+                          `Vùng miền Bắc · Trung · Nam (${REGIONAL_VOICE_PROFILES.length})`,
+                          `Regional (${REGIONAL_VOICE_PROFILES.length})`
+                        ),
+                      },
+                      {
+                        id: 'style',
+                        label: tr(
+                          `Phong cách & Cảm xúc (${STYLE_VOICE_PROFILES.length})`,
+                          `Style & Mood (${STYLE_VOICE_PROFILES.length})`
+                        ),
+                      },
+                    ] as const
+                  ).map((grp) => (
+                    <button
+                      key={grp.id}
+                      type="button"
+                      onClick={() => setVoiceGroupTab(grp.id)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                        voiceGroupTab === grp.id
+                          ? 'bg-[#3D3136] text-white'
+                          : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                      }`}
+                    >
+                      {grp.label}
+                    </button>
+                  ))}
                 </div>
 
-                <p className="text-[11px] text-[#6E5C63] bg-[#FAF6F4] rounded-xl px-2.5 py-1.5">
-                  {lang === 'en'
-                    ? getVoiceProfileById(selectedVoiceId).descEn
-                    : getVoiceProfileById(selectedVoiceId).descVi}
-                </p>
+                {(voiceGroupTab === 'all' || voiceGroupTab === 'regional') && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#9D683D]">
+                      {tr(
+                        '1. Giọng vùng miền tiếng Việt (Nam & Nữ · Bắc, Trung, Nam chuẩn phổ thông)',
+                        '1. Regional Vietnamese Voices (North · Central · South, Male & Female)'
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {REGIONAL_VOICE_PROFILES.map((voice) => {
+                        const selected = activeVoiceProfile.id === voice.id;
+                        return (
+                          <button
+                            key={voice.id}
+                            type="button"
+                            onClick={() => handleSelectStoryVoice(voice.id)}
+                            className={`text-left p-2.5 rounded-xl border cursor-pointer transition space-y-1 ${
+                              selected
+                                ? 'bg-[#FDF0F3] border-[#E87A90] shadow-2xs'
+                                : 'bg-[#FAF6F4] border-[#EFE2D3] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  selected ? 'text-[#9E354D]' : 'text-[#3D3136]'
+                                }`}
+                              >
+                                {lang === 'en' ? voice.nameEn : voice.nameVi}
+                              </span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#6E5C63] border border-[#EFE2D3] shrink-0">
+                                {lang === 'en' ? voice.regionEn : voice.regionVi} ·{' '}
+                                {lang === 'en' ? voice.genderLabelEn : voice.genderLabelVi}
+                              </span>
+                            </div>
+                            <p className="text-[10px] font-semibold text-[#C48B5C]">
+                              {lang === 'en' ? voice.styleTagEn : voice.styleTagVi} ·{' '}
+                              {lang === 'en' ? voice.bestForEn : voice.bestForVi}
+                            </p>
+                            <p className="text-[10px] text-[#6E5C63] leading-snug">
+                              {lang === 'en' ? voice.descEn : voice.descVi}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {(voiceGroupTab === 'all' || voiceGroupTab === 'style') && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#4E8570]">
+                      {tr(
+                        '2. Giọng theo phong cách & cảm xúc (Sôi nổi · Trầm ấm Podcast · Chừng mực · Ru êm)',
+                        '2. Style & Emotion Voices (Energetic · Deep Podcast · Measured · Bedtime)'
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {STYLE_VOICE_PROFILES.map((voice) => {
+                        const selected = activeVoiceProfile.id === voice.id;
+                        return (
+                          <button
+                            key={voice.id}
+                            type="button"
+                            onClick={() => handleSelectStoryVoice(voice.id)}
+                            className={`text-left p-2.5 rounded-xl border cursor-pointer transition space-y-1 ${
+                              selected
+                                ? 'bg-[#EFF7F3] border-[#7BAE9B] shadow-2xs'
+                                : 'bg-[#FAF6F4] border-[#EFE2D3] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  selected ? 'text-[#2F5F4B]' : 'text-[#3D3136]'
+                                }`}
+                              >
+                                {lang === 'en' ? voice.nameEn : voice.nameVi}
+                              </span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#4E8570] border border-[#CBE5D8] shrink-0">
+                                {lang === 'en' ? voice.genderLabelEn : voice.genderLabelVi}
+                              </span>
+                            </div>
+                            <p className="text-[10px] font-semibold text-[#4E8570]">
+                              {lang === 'en' ? voice.styleTagEn : voice.styleTagVi} ·{' '}
+                              {lang === 'en' ? voice.bestForEn : voice.bestForVi}
+                            </p>
+                            <p className="text-[10px] text-[#6E5C63] leading-snug">
+                              {lang === 'en' ? voice.descEn : voice.descVi}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-[#FFF9F2] rounded-xl px-3 py-2 border border-[#F0DCC5] space-y-0.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold text-[#9D683D]">
+                      {tr('Đặc điểm giọng đang chọn:', 'Active Voice Profile:')}{' '}
+                      {lang === 'en' ? activeVoiceProfile.nameEn : activeVoiceProfile.nameVi}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#7A6355]">
+                      {tr(
+                        `Cao độ ${activeSpeechParams.pitch.toFixed(2)} · Nhịp ${activeSpeechParams.rate.toFixed(2)}x · Nghỉ đoạn ${activeVoiceProfile.pauseMs}ms`,
+                        `Pitch ${activeSpeechParams.pitch.toFixed(2)} · Pace ${activeSpeechParams.rate.toFixed(2)}x · Pause ${activeVoiceProfile.pauseMs}ms`
+                      )}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#5D4B52] leading-snug">
+                    {lang === 'en' ? activeVoiceProfile.descEn : activeVoiceProfile.descVi}
+                  </p>
+                </div>
 
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#5D4B52]">
@@ -1530,7 +1702,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       className="flex-1 min-w-0 px-2 py-1 rounded-xl border border-[#EFE2D3] bg-[#FAF6F4] text-[10px] text-[#3D3136]"
                     >
                       <option value="auto">
-                        {tr('Tự động khớp theo 10 giọng kể trên', 'Auto match to selected persona')}
+                        {tr(
+                          `Tự động khớp theo ${STORY_VOICE_PROFILES.length} giọng đọc trên`,
+                          `Auto match across ${STORY_VOICE_PROFILES.length} separated voices`
+                        )}
                       </option>
                       {availableSystemVoices.map((v) => (
                         <option key={v.voiceURI} value={v.voiceURI}>
@@ -1754,50 +1929,182 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-2.5 shadow-2xs">
+              <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
-                    <Volume2 className="w-4 h-4 text-[#E87A90]" />
-                    {tr(
-                      `Giọng đọc truyện (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
-                      `Reading Voices (${STORY_VOICE_PROFILES.length} styles) & Speed`
-                    )}
-                  </h4>
+                  <div>
+                    <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                      <Volume2 className="w-4 h-4 text-[#E87A90]" />
+                      {tr(
+                        `Bộ giọng đọc tách riêng (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
+                        `Separated Voice Profiles (${STORY_VOICE_PROFILES.length}) & Speed`
+                      )}
+                    </h4>
+                    <p className="text-[10px] text-[#7A686E] mt-0.5">
+                      {tr(
+                        'Chia rõ giọng vùng miền Bắc · Trung · Nam (Nam/Nữ chuẩn) và giọng theo phong cách Sôi nổi · Trầm ấm · Chừng mực.',
+                        'Separated into Regional Vietnamese (North/Central/South Male & Female) and Style/Mood presets.'
+                      )}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={handlePreviewVoice}
-                    className="px-2.5 py-1 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 shrink-0"
                   >
                     <Play className="w-3 h-3 fill-current" />
-                    {tr('Đọc thử giọng', 'Test voice')}
+                    {tr('Đọc thử giọng này', 'Test selected voice')}
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5">
-                  {STORY_VOICE_PROFILES.map((voice) => {
-                    const selected = selectedVoiceId === voice.id;
-                    return (
-                      <button
-                        key={voice.id}
-                        type="button"
-                        onClick={() => handleSelectStoryVoice(voice.id)}
-                        className={`text-left px-2.5 py-1.5 rounded-xl border text-[11px] cursor-pointer transition ${
-                          selected
-                            ? 'bg-[#FDF0F3] border-[#E87A90] text-[#9E354D] font-bold shadow-2xs'
-                            : 'bg-[#FAF6F4] border-[#EFE2D3] text-[#5D4B52] hover:bg-white'
-                        }`}
-                      >
-                        <div className="truncate">{lang === 'en' ? voice.nameEn : voice.nameVi}</div>
-                      </button>
-                    );
-                  })}
+                <div className="flex gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { id: 'all', label: tr(`Tất cả (${STORY_VOICE_PROFILES.length})`, `All (${STORY_VOICE_PROFILES.length})`) },
+                      {
+                        id: 'regional',
+                        label: tr(
+                          `Vùng miền Bắc · Trung · Nam (${REGIONAL_VOICE_PROFILES.length})`,
+                          `Regional (${REGIONAL_VOICE_PROFILES.length})`
+                        ),
+                      },
+                      {
+                        id: 'style',
+                        label: tr(
+                          `Phong cách & Cảm xúc (${STYLE_VOICE_PROFILES.length})`,
+                          `Style & Mood (${STYLE_VOICE_PROFILES.length})`
+                        ),
+                      },
+                    ] as const
+                  ).map((grp) => (
+                    <button
+                      key={grp.id}
+                      type="button"
+                      onClick={() => setVoiceGroupTab(grp.id)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition ${
+                        voiceGroupTab === grp.id
+                          ? 'bg-[#3D3136] text-white'
+                          : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                      }`}
+                    >
+                      {grp.label}
+                    </button>
+                  ))}
                 </div>
 
-                <p className="text-[11px] text-[#6E5C63] bg-[#FAF6F4] rounded-xl px-2.5 py-1.5">
-                  {lang === 'en'
-                    ? getVoiceProfileById(selectedVoiceId).descEn
-                    : getVoiceProfileById(selectedVoiceId).descVi}
-                </p>
+                {(voiceGroupTab === 'all' || voiceGroupTab === 'regional') && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#9D683D]">
+                      {tr(
+                        '1. Giọng vùng miền tiếng Việt (Nam & Nữ · Bắc, Trung, Nam chuẩn phổ thông)',
+                        '1. Regional Vietnamese Voices (North · Central · South, Male & Female)'
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {REGIONAL_VOICE_PROFILES.map((voice) => {
+                        const selected = activeVoiceProfile.id === voice.id;
+                        return (
+                          <button
+                            key={voice.id}
+                            type="button"
+                            onClick={() => handleSelectStoryVoice(voice.id)}
+                            className={`text-left p-2.5 rounded-xl border cursor-pointer transition space-y-1 ${
+                              selected
+                                ? 'bg-[#FDF0F3] border-[#E87A90] shadow-2xs'
+                                : 'bg-[#FAF6F4] border-[#EFE2D3] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  selected ? 'text-[#9E354D]' : 'text-[#3D3136]'
+                                }`}
+                              >
+                                {lang === 'en' ? voice.nameEn : voice.nameVi}
+                              </span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#6E5C63] border border-[#EFE2D3] shrink-0">
+                                {lang === 'en' ? voice.regionEn : voice.regionVi} ·{' '}
+                                {lang === 'en' ? voice.genderLabelEn : voice.genderLabelVi}
+                              </span>
+                            </div>
+                            <p className="text-[10px] font-semibold text-[#C48B5C]">
+                              {lang === 'en' ? voice.styleTagEn : voice.styleTagVi} ·{' '}
+                              {lang === 'en' ? voice.bestForEn : voice.bestForVi}
+                            </p>
+                            <p className="text-[10px] text-[#6E5C63] leading-snug">
+                              {lang === 'en' ? voice.descEn : voice.descVi}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {(voiceGroupTab === 'all' || voiceGroupTab === 'style') && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#4E8570]">
+                      {tr(
+                        '2. Giọng theo phong cách & cảm xúc (Sôi nổi · Trầm ấm Podcast · Chừng mực · Ru êm)',
+                        '2. Style & Emotion Voices (Energetic · Deep Podcast · Measured · Bedtime)'
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {STYLE_VOICE_PROFILES.map((voice) => {
+                        const selected = activeVoiceProfile.id === voice.id;
+                        return (
+                          <button
+                            key={voice.id}
+                            type="button"
+                            onClick={() => handleSelectStoryVoice(voice.id)}
+                            className={`text-left p-2.5 rounded-xl border cursor-pointer transition space-y-1 ${
+                              selected
+                                ? 'bg-[#EFF7F3] border-[#7BAE9B] shadow-2xs'
+                                : 'bg-[#FAF6F4] border-[#EFE2D3] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  selected ? 'text-[#2F5F4B]' : 'text-[#3D3136]'
+                                }`}
+                              >
+                                {lang === 'en' ? voice.nameEn : voice.nameVi}
+                              </span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#4E8570] border border-[#CBE5D8] shrink-0">
+                                {lang === 'en' ? voice.genderLabelEn : voice.genderLabelVi}
+                              </span>
+                            </div>
+                            <p className="text-[10px] font-semibold text-[#4E8570]">
+                              {lang === 'en' ? voice.styleTagEn : voice.styleTagVi} ·{' '}
+                              {lang === 'en' ? voice.bestForEn : voice.bestForVi}
+                            </p>
+                            <p className="text-[10px] text-[#6E5C63] leading-snug">
+                              {lang === 'en' ? voice.descEn : voice.descVi}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-[#FFF9F2] rounded-xl px-3 py-2 border border-[#F0DCC5] space-y-0.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold text-[#9D683D]">
+                      {tr('Đặc điểm giọng đang chọn:', 'Active Voice Profile:')}{' '}
+                      {lang === 'en' ? activeVoiceProfile.nameEn : activeVoiceProfile.nameVi}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#7A6355]">
+                      {tr(
+                        `Cao độ ${activeSpeechParams.pitch.toFixed(2)} · Nhịp ${activeSpeechParams.rate.toFixed(2)}x · Nghỉ đoạn ${activeVoiceProfile.pauseMs}ms`,
+                        `Pitch ${activeSpeechParams.pitch.toFixed(2)} · Pace ${activeSpeechParams.rate.toFixed(2)}x · Pause ${activeVoiceProfile.pauseMs}ms`
+                      )}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#5D4B52] leading-snug">
+                    {lang === 'en' ? activeVoiceProfile.descEn : activeVoiceProfile.descVi}
+                  </p>
+                </div>
 
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#5D4B52]">
@@ -1858,7 +2165,10 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                       className="flex-1 min-w-0 px-2 py-1 rounded-xl border border-[#EFE2D3] bg-[#FAF6F4] text-[10px] text-[#3D3136]"
                     >
                       <option value="auto">
-                        {tr('Tự động khớp theo 10 giọng kể trên', 'Auto match to selected persona')}
+                        {tr(
+                          `Tự động khớp theo ${STORY_VOICE_PROFILES.length} giọng đọc trên`,
+                          `Auto match across ${STORY_VOICE_PROFILES.length} separated voices`
+                        )}
                       </option>
                       {availableSystemVoices.map((v) => (
                         <option key={v.voiceURI} value={v.voiceURI}>
@@ -1967,8 +2277,26 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {filteredStories.slice(0, visibleStoryLimit).map((story) => {
+                <div ref={storyListTopRef} className="space-y-2.5 scroll-mt-3">
+                  <div className="flex items-center justify-between gap-2 bg-[#FFFDF9] px-3 py-2 rounded-2xl border border-[#EFE2D3] text-[11px]">
+                    <span className="font-semibold text-[#5D4B52]">
+                      {tr(
+                        `Hiển thị truyện ${(safeStoryPage - 1) * STORIES_PER_PAGE + 1}–${Math.min(
+                          safeStoryPage * STORIES_PER_PAGE,
+                          filteredStories.length
+                        )} / ${filteredStories.length} (20 truyện/trang)`,
+                        `Showing ${(safeStoryPage - 1) * STORIES_PER_PAGE + 1}–${Math.min(
+                          safeStoryPage * STORIES_PER_PAGE,
+                          filteredStories.length
+                        )} of ${filteredStories.length} (20/page)`
+                      )}
+                    </span>
+                    <span className="font-bold text-[#9D683D] shrink-0">
+                      {tr(`Trang ${safeStoryPage}/${totalStoryPages}`, `Page ${safeStoryPage}/${totalStoryPages}`)}
+                    </span>
+                  </div>
+
+                  {paginatedStories.map((story) => {
                     const isExpanded = expandedStoryId === story.id;
                     const isRead = readStoryIds.includes(story.id);
                     const isSpeaking = speakingStoryId === story.id;
@@ -2142,26 +2470,66 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     );
                   })}
 
-                  {filteredStories.length > visibleStoryLimit && (
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setVisibleStoryLimit((n) => n + 30)}
-                        className="flex-1 py-2.5 px-3 rounded-2xl bg-[#FFF3E6] hover:bg-[#FCE8D2] border border-[#F0DCC5] text-[#9D683D] text-xs font-bold cursor-pointer"
-                      >
-                        {tr(
-                          `Xem thêm 30 truyện (còn ${filteredStories.length - visibleStoryLimit} truyện)`,
-                          `Show 30 more (${filteredStories.length - visibleStoryLimit} remaining)`
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setVisibleStoryLimit(filteredStories.length)}
-                        className="py-2.5 px-3 rounded-2xl bg-white border border-[#EFE2D3] text-[#6E5C63] text-xs font-semibold cursor-pointer"
-                      >
-                        {tr(`Hiện cả ${filteredStories.length}`, `All ${filteredStories.length}`)}
-                      </button>
-                    </div>
+                  {totalStoryPages > 1 && (
+                    <nav
+                      aria-label={tr('Phân trang kho truyện', 'Story pagination')}
+                      className="bg-white rounded-2xl p-3 border border-[#EFE2D3] space-y-2 shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safeStoryPage <= 1}
+                          onClick={() => handleChangeStoryPage(1)}
+                          className="px-2 py-1.5 rounded-xl bg-[#FAF6F4] border border-[#EFE2D3] text-[11px] font-bold text-[#6E5C63] disabled:opacity-40 cursor-pointer"
+                        >
+                          « {tr('Đầu', 'First')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safeStoryPage <= 1}
+                          onClick={() => handleChangeStoryPage(safeStoryPage - 1)}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#FFF3E6] border border-[#F0DCC5] text-[11px] font-bold text-[#9D683D] disabled:opacity-40 cursor-pointer"
+                        >
+                          ‹ {tr('Trang trước', 'Prev')}
+                        </button>
+                        <span className="text-xs font-bold text-[#3D3136]">
+                          {tr(`Trang ${safeStoryPage} / ${totalStoryPages}`, `Page ${safeStoryPage} / ${totalStoryPages}`)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeStoryPage >= totalStoryPages}
+                          onClick={() => handleChangeStoryPage(safeStoryPage + 1)}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#FFF3E6] border border-[#F0DCC5] text-[11px] font-bold text-[#9D683D] disabled:opacity-40 cursor-pointer"
+                        >
+                          {tr('Trang sau', 'Next')} ›
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safeStoryPage >= totalStoryPages}
+                          onClick={() => handleChangeStoryPage(totalStoryPages)}
+                          className="px-2 py-1.5 rounded-xl bg-[#FAF6F4] border border-[#EFE2D3] text-[11px] font-bold text-[#6E5C63] disabled:opacity-40 cursor-pointer"
+                        >
+                          {tr('Cuối', 'Last')} »
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-center gap-1 pt-0.5">
+                        {Array.from({ length: totalStoryPages }, (_, idx) => idx + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => handleChangeStoryPage(pageNum)}
+                            className={`min-w-[28px] h-7 px-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                              pageNum === safeStoryPage
+                                ? 'bg-[#C48B5C] text-white shadow-2xs'
+                                : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3] hover:bg-white'
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                      </div>
+                    </nav>
                   )}
                 </div>
               )}

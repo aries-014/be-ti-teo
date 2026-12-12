@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  REGIONAL_VOICE_PROFILES,
   STORY_SPEED_PRESETS,
   STORY_VOICE_PROFILES,
+  STYLE_VOICE_PROFILES,
   clampReadingRate,
   computeEffectiveSpeechParams,
   getVoiceProfileById,
@@ -9,32 +11,46 @@ import {
 } from './storyVoiceReader';
 
 describe('storyVoiceReader', () => {
-  it('exposes at least 8 distinct reading voice profiles and speed presets', () => {
-    expect(STORY_VOICE_PROFILES.length).toBeGreaterThanOrEqual(8);
+  it('separates regional Vietnamese voices (Bac/Trung/Nam, Male/Female) and style voices', () => {
+    expect(STORY_VOICE_PROFILES.length).toBeGreaterThanOrEqual(12);
+    expect(REGIONAL_VOICE_PROFILES.length).toBe(6);
+    expect(STYLE_VOICE_PROFILES.length).toBe(6);
     expect(STORY_SPEED_PRESETS.length).toBeGreaterThanOrEqual(5);
 
     const ids = new Set(STORY_VOICE_PROFILES.map((v) => v.id));
     expect(ids.size).toBe(STORY_VOICE_PROFILES.length);
 
-    const femaleVoices = STORY_VOICE_PROFILES.filter((v) => v.gender === 'female');
-    const maleVoices = STORY_VOICE_PROFILES.filter((v) => v.gender === 'male');
-    expect(femaleVoices.length).toBeGreaterThanOrEqual(4);
-    expect(maleVoices.length).toBeGreaterThanOrEqual(3);
+    const regions = new Set(REGIONAL_VOICE_PROFILES.map((v) => v.regionVi));
+    expect(regions.has('Miền Bắc')).toBe(true);
+    expect(regions.has('Miền Trung')).toBe(true);
+    expect(regions.has('Miền Nam')).toBe(true);
+
+    for (const r of ['Miền Bắc', 'Miền Trung', 'Miền Nam']) {
+      const inRegion = REGIONAL_VOICE_PROFILES.filter((v) => v.regionVi === r);
+      expect(inRegion.some((v) => v.gender === 'female')).toBe(true);
+      expect(inRegion.some((v) => v.gender === 'male')).toBe(true);
+    }
+
+    for (const v of STORY_VOICE_PROFILES) {
+      expect(v.styleTagVi.length).toBeGreaterThan(2);
+      expect(v.bestForVi.length).toBeGreaterThan(5);
+      expect(v.descVi.length).toBeGreaterThan(10);
+      expect(v.pauseMs).toBeGreaterThanOrEqual(150);
+    }
   });
 
-  it('clamps reading rates safely and computes persona-adjusted pitch & speed', () => {
+  it('clamps reading rates safely and computes distinct persona-adjusted pitch & speed', () => {
     expect(clampReadingRate(0.2)).toBe(0.6);
     expect(clampReadingRate(2.8)).toBe(1.5);
     expect(clampReadingRate(1.15)).toBe(1.15);
 
-    const dad = getVoiceProfileById('bo-ke-tram-am');
-    const fairy = getVoiceProfileById('nang-tien-xanh');
-    const dadParams = computeEffectiveSpeechParams(dad, 1.0);
-    const fairyParams = computeEffectiveSpeechParams(fairy, 1.0);
-    expect(dadParams.pitch).toBeLessThan(fairyParams.pitch);
-    expect(computeEffectiveSpeechParams(dad, 1.4).rate).toBeGreaterThan(
-      computeEffectiveSpeechParams(dad, 0.7).rate
-    );
+    const podcast = getVoiceProfileById('style-tram-am-podcast');
+    const livelyFemale = getVoiceProfileById('style-nu-soi-noi');
+    const podcastParams = computeEffectiveSpeechParams(podcast, 1.0);
+    const livelyParams = computeEffectiveSpeechParams(livelyFemale, 1.0);
+    expect(podcastParams.pitch).toBeLessThan(livelyParams.pitch);
+    expect(podcastParams.rate).toBeLessThan(livelyParams.rate);
+    expect(podcast.pauseMs).toBeGreaterThan(livelyFemale.pauseMs);
   });
 
   it('picks language- and gender-appropriate system voices when available', () => {
@@ -44,12 +60,12 @@ describe('storyVoiceReader', () => {
       { name: 'Microsoft Jenny Online', lang: 'en-US', voiceURI: 'en-f' },
     ] as unknown as SpeechSynthesisVoice[];
 
-    const dad = getVoiceProfileById('bo-ke-tram-am');
-    const tam = getVoiceProfileById('co-tam-diu-dang');
+    const bacNam = getVoiceProfileById('bac-nam-chuan');
+    const bacNu = getVoiceProfileById('bac-nu-chuan');
 
-    expect(pickSystemVoiceForProfile(dad, 'vi', fakeVoices)?.voiceURI).toBe('vi-m');
-    expect(pickSystemVoiceForProfile(tam, 'vi', fakeVoices)?.voiceURI).toBe('vi-f');
-    expect(pickSystemVoiceForProfile(tam, 'en', fakeVoices)?.voiceURI).toBe('en-f');
-    expect(pickSystemVoiceForProfile(tam, 'vi', fakeVoices, 'vi-m')?.voiceURI).toBe('vi-m');
+    expect(pickSystemVoiceForProfile(bacNam, 'vi', fakeVoices)?.voiceURI).toBe('vi-m');
+    expect(pickSystemVoiceForProfile(bacNu, 'vi', fakeVoices)?.voiceURI).toBe('vi-f');
+    expect(pickSystemVoiceForProfile(bacNu, 'en', fakeVoices)?.voiceURI).toBe('en-f');
+    expect(pickSystemVoiceForProfile(bacNu, 'vi', fakeVoices, 'vi-m')?.voiceURI).toBe('vi-m');
   });
 });

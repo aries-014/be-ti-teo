@@ -35,8 +35,8 @@ describe('prenatalStoriesData', () => {
     expect(underDeveloped).toEqual([]);
 
     const shortLongStories = PRENATAL_STORIES.filter(
-      (s) => s.lengthType === 'long' && (s.paragraphsVi.length < 4 || s.paragraphsEn.length < 4)
-    ).map((s) => s.id);
+      (s) => s.lengthType === 'long' && (s.paragraphsVi.length < 6 || s.paragraphsEn.length < 6)
+    ).map((s) => `${s.id} (vi=${s.paragraphsVi.length}, en=${s.paragraphsEn.length})`);
     expect(shortLongStories).toEqual([]);
 
     for (const story of PRENATAL_STORIES) {
