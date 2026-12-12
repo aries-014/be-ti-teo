@@ -75,7 +75,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [showWarnings, setShowWarnings] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [pendingDataUrl, setPendingDataUrl] = useState<string | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingPhotos, setPendingPhotos] = useState<string[]>([]);
   const [photoDate, setPhotoDate] = useState(() => formatLocalDate(new Date()));
   const [photoNotes, setPhotoNotes] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -102,16 +103,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   ).sort((a, b) => a - b);
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
     setUploadError('');
     setIsCompressing(true);
     try {
-      const compressed = await compressImageFile(file);
-      setPendingDataUrl(compressed);
+      const compressedList: string[] = [];
+      for (const file of files) {
+        compressedList.push(await compressImageFile(file));
+      }
+      setPendingPhotos((prev) => [...prev, ...compressedList]);
       setPhotoDate(formatLocalDate(new Date()));
-      setPhotoNotes('');
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : 'Không thể xử lý ảnh siêu âm.'
@@ -123,16 +126,19 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const handleSaveUltrasound = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pendingDataUrl) return;
-    onAddUltrasoundPhoto({
-      id: `us-${Date.now()}`,
-      week: previewWeek,
-      takenDate: photoDate,
-      notes: photoNotes.trim() || undefined,
-      dataUrl: pendingDataUrl,
-      createdAt: new Date().toISOString(),
+    if (pendingPhotos.length === 0) return;
+    const baseTime = Date.now();
+    pendingPhotos.forEach((dataUrl, idx) => {
+      onAddUltrasoundPhoto({
+        id: `us-${baseTime}-${idx}`,
+        week: previewWeek,
+        takenDate: photoDate,
+        notes: photoNotes.trim() || undefined,
+        dataUrl,
+        createdAt: new Date(baseTime + idx).toISOString(),
+      });
     });
-    setPendingDataUrl(null);
+    setPendingPhotos([]);
     setPhotoNotes('');
   };
 
@@ -320,24 +326,44 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            multiple
+            onChange={handleFileSelected}
+            className="hidden"
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
             onChange={handleFileSelected}
             className="hidden"
           />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-bold text-[#5D4B52] flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-[#E87A90]" />
               {tr(`Ảnh siêu âm tuần ${previewWeek}`, `Week ${previewWeek} Ultrasound`)} ({weekPhotos.length})
             </span>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isCompressing}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#D65D76] text-xs font-bold cursor-pointer transition disabled:opacity-50"
-            >
-              <ImagePlus className="w-3.5 h-3.5" />
-              {isCompressing ? tr('Đang tải...', 'Uploading...') : tr('Thêm ảnh', 'Add Photo')}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isCompressing}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE2E8] text-[#D65D76] text-xs font-bold cursor-pointer transition disabled:opacity-50"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                {isCompressing ? tr('Đang tải...', 'Uploading...') : tr('Chọn nhiều ảnh', 'Pick Multiple')}
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={isCompressing}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFF7F3] hover:bg-[#DCEFE6] text-[#3F7A61] text-xs font-bold cursor-pointer transition disabled:opacity-50"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                {tr('Chụp ảnh', 'Camera')}
+              </button>
+            </div>
           </div>
 
           {uploadError && (
@@ -347,17 +373,58 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           )}
 
           {/* Pending upload confirmation form */}
-          {pendingDataUrl && (
+          {pendingPhotos.length > 0 && (
             <form
               onSubmit={handleSaveUltrasound}
               className="bg-[#FFF9F6] rounded-2xl p-3 border border-[#F3D7DE] space-y-2.5"
             >
-              <div className="relative rounded-xl overflow-hidden bg-[#1D1A1B]">
-                <img
-                  src={pendingDataUrl}
-                  alt={tr('Xem trước ảnh siêu âm', 'Ultrasound preview')}
-                  className="w-full h-44 object-contain"
-                />
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#5D4B52]">
+                <span>
+                  {tr(
+                    `Đã chọn ${pendingPhotos.length} ảnh siêu âm`,
+                    `${pendingPhotos.length} ultrasound photo(s) ready`
+                  )}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-[#D65D76] hover:underline cursor-pointer"
+                  >
+                    + {tr('Thêm ảnh', 'Add more')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="text-[#3F7A61] hover:underline cursor-pointer"
+                  >
+                    + {tr('Chụp tiếp', 'Snap more')}
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {pendingPhotos.map((dataUrl, idx) => (
+                  <div
+                    key={idx}
+                    className="relative rounded-xl overflow-hidden bg-[#1D1A1B] border border-[#F3D7DE]"
+                  >
+                    <img
+                      src={dataUrl}
+                      alt={tr(`Xem trước ảnh ${idx + 1}`, `Preview ${idx + 1}`)}
+                      className="w-full h-24 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingPhotos((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label={tr('Bỏ ảnh này', 'Remove photo')}
+                      className="absolute top-1 right-1 p-1 rounded-full bg-black/65 text-white cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -393,7 +460,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setPendingDataUrl(null)}
+                  onClick={() => setPendingPhotos([])}
                   className="px-3 py-2 rounded-xl bg-[#FAF2EE] text-[#6E5C63] text-xs font-bold cursor-pointer"
                 >
                   {tr('Hủy', 'Cancel')}
@@ -402,7 +469,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   type="submit"
                   className="flex-1 py-2 rounded-xl bg-[#E87A90] hover:bg-[#DC667E] text-white text-xs font-bold cursor-pointer"
                 >
-                  {tr('Lưu ảnh siêu âm', 'Save Ultrasound')}
+                  {pendingPhotos.length > 1
+                    ? tr(`Lưu tất cả (${pendingPhotos.length}) ảnh`, `Save All (${pendingPhotos.length}) Photos`)
+                    : tr('Lưu ảnh siêu âm', 'Save Ultrasound')}
                 </button>
               </div>
             </form>
@@ -452,7 +521,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               ))}
             </div>
           ) : (
-            !pendingDataUrl && (
+            pendingPhotos.length === 0 && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -466,8 +535,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </p>
                 <p className="text-[11px] text-[#7A686E] mt-0.5">
                   {tr(
-                    'Chạm để chọn hoặc chụp ảnh phiếu siêu âm của bé lưu vào đây',
-                    "Tap to upload or capture baby's ultrasound photo"
+                    'Chạm để chọn nhiều ảnh hoặc chụp ảnh phiếu siêu âm của bé lưu vào đây',
+                    "Tap to select multiple photos or capture baby's ultrasound scans"
                   )}
                 </p>
               </button>

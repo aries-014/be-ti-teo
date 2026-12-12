@@ -98,6 +98,7 @@ export interface BellyGrowthRecord {
   bellyCircumferenceCm: number;
   fundalHeightCm?: number;
   photoDataUrl?: string;
+  photoDataUrls?: string[];
   notes?: string;
 }
 

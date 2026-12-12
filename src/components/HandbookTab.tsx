@@ -76,6 +76,14 @@ import { useAppLanguage } from '../utils/i18n';
 import { computeGestationalInfo } from '../utils/pregnancyCalc';
 import { stopPrenatalAudio } from '../utils/prenatalAudio';
 import {
+  STORY_SPEED_PRESETS,
+  STORY_VOICE_PROFILES,
+  clampReadingRate,
+  computeEffectiveSpeechParams,
+  getVoiceProfileById,
+  pickSystemVoiceForProfile,
+} from '../utils/storyVoiceReader';
+import {
   localizeChecklistItem,
   localizeFoodCategory,
   localizeHospitalProvince,
@@ -123,6 +131,25 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   const [storyOriginFilter, setStoryOriginFilter] = useState<'all' | StoryOriginGroup>('all');
   const [expandedStoryId, setExpandedStoryId] = useState<string | null>(null);
   const [speakingStoryId, setSpeakingStoryId] = useState<string | null>(null);
+  const [speakingParagraphIdx, setSpeakingParagraphIdx] = useState<number | null>(null);
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('be-ti-teo-story-voice') || STORY_VOICE_PROFILES[0].id;
+    } catch {
+      return STORY_VOICE_PROFILES[0].id;
+    }
+  });
+  const [storySpeechRate, setStorySpeechRate] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('be-ti-teo-story-rate'));
+      return saved ? clampReadingRate(saved) : 0.9;
+    } catch {
+      return 0.9;
+    }
+  });
+  const [manualSystemVoiceUri, setManualSystemVoiceUri] = useState<string>('auto');
+  const [availableSystemVoices, setAvailableSystemVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const speechRunRef = useRef<number>(0);
   const [storyFontLarge, setStoryFontLarge] = useState(false);
   const [readStoryIds, setReadStoryIds] = useState<string[]>(() => {
     try {
@@ -369,12 +396,105 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const syncVoices = () => {
+      try {
+        const list = window.speechSynthesis.getVoices();
+        if (list.length > 0) setAvailableSystemVoices(list);
+      } catch {
+        // Ignore browser voice enumeration issues
       }
     };
+    syncVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', syncVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', syncVoices);
+      speechRunRef.current += 1;
+      window.speechSynthesis.cancel();
+    };
   }, []);
+
+  const stopStorySpeech = useCallback(() => {
+    speechRunRef.current += 1;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingStoryId(null);
+    setSpeakingParagraphIdx(null);
+  }, []);
+
+  const startSpeakingStory = useCallback(
+    (
+      story: PrenatalStoryItem,
+      startIdx: number,
+      voiceId: string,
+      baseRate: number,
+      sysVoiceUri: string
+    ) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      speechRunRef.current += 1;
+      const runId = speechRunRef.current;
+      window.speechSynthesis.cancel();
+
+      const profile = getVoiceProfileById(voiceId);
+      const sysVoice = pickSystemVoiceForProfile(
+        profile,
+        lang,
+        availableSystemVoices,
+        sysVoiceUri
+      );
+      const { pitch, rate } = computeEffectiveSpeechParams(profile, baseRate);
+
+      const title = lang === 'en' ? story.titleEn : story.titleVi;
+      const paragraphs = lang === 'en' ? story.paragraphsEn : story.paragraphsVi;
+      const moral = lang === 'en' ? story.moralEn : story.moralVi;
+
+      const chunks: { paraIdx: number | null; text: string }[] = [];
+      if (startIdx <= 0) {
+        chunks.push({ paraIdx: null, text: title });
+      }
+      paragraphs.forEach((p, idx) => {
+        if (idx >= startIdx) chunks.push({ paraIdx: idx, text: p });
+      });
+      chunks.push({
+        paraIdx: null,
+        text: `${tr('Lời nhắn gửi bé:', 'Gentle message for baby:')} ${moral}`,
+      });
+
+      setSpeakingStoryId(story.id);
+      setSpeakingParagraphIdx(startIdx >= 0 && startIdx < paragraphs.length ? startIdx : 0);
+
+      let cursor = 0;
+      const speakNext = () => {
+        if (speechRunRef.current !== runId) return;
+        if (cursor >= chunks.length) {
+          setSpeakingStoryId(null);
+          setSpeakingParagraphIdx(null);
+          return;
+        }
+        const current = chunks[cursor++];
+        if (current.paraIdx !== null) {
+          setSpeakingParagraphIdx(current.paraIdx);
+        }
+        const utterance = new SpeechSynthesisUtterance(current.text);
+        utterance.lang = lang === 'en' ? 'en-US' : 'vi-VN';
+        if (sysVoice) utterance.voice = sysVoice;
+        utterance.pitch = pitch;
+        utterance.rate = rate;
+        utterance.onend = speakNext;
+        utterance.onerror = () => {
+          if (speechRunRef.current === runId) {
+            setSpeakingStoryId(null);
+            setSpeakingParagraphIdx(null);
+          }
+        };
+        window.speechSynthesis.speak(utterance);
+      };
+
+      speakNext();
+    },
+    [availableSystemVoices, lang, tr]
+  );
 
   const handleToggleStoryRead = useCallback((id: string) => {
     setReadStoryIds((prev) => {
@@ -388,27 +508,117 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
     });
   }, []);
 
+  const handleSelectStoryVoice = useCallback(
+    (voiceId: string) => {
+      setSelectedVoiceId(voiceId);
+      try {
+        localStorage.setItem('be-ti-teo-story-voice', voiceId);
+      } catch {
+        // Ignore storage issues
+      }
+      if (speakingStoryId) {
+        const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+        if (currentStory) {
+          startSpeakingStory(
+            currentStory,
+            speakingParagraphIdx ?? 0,
+            voiceId,
+            storySpeechRate,
+            manualSystemVoiceUri
+          );
+        }
+      }
+    },
+    [
+      manualSystemVoiceUri,
+      speakingParagraphIdx,
+      speakingStoryId,
+      startSpeakingStory,
+      storySpeechRate,
+    ]
+  );
+
+  const handleChangeStoryRate = useCallback(
+    (nextRateRaw: number) => {
+      const clamped = clampReadingRate(nextRateRaw);
+      setStorySpeechRate(clamped);
+      try {
+        localStorage.setItem('be-ti-teo-story-rate', String(clamped));
+      } catch {
+        // Ignore storage issues
+      }
+      if (speakingStoryId) {
+        const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+        if (currentStory) {
+          startSpeakingStory(
+            currentStory,
+            speakingParagraphIdx ?? 0,
+            selectedVoiceId,
+            clamped,
+            manualSystemVoiceUri
+          );
+        }
+      }
+    },
+    [
+      manualSystemVoiceUri,
+      selectedVoiceId,
+      speakingParagraphIdx,
+      speakingStoryId,
+      startSpeakingStory,
+    ]
+  );
+
+  const handlePreviewVoice = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    speechRunRef.current += 1;
+    window.speechSynthesis.cancel();
+    setSpeakingStoryId(null);
+    setSpeakingParagraphIdx(null);
+
+    const profile = getVoiceProfileById(selectedVoiceId);
+    const sysVoice = pickSystemVoiceForProfile(
+      profile,
+      lang,
+      availableSystemVoices,
+      manualSystemVoiceUri
+    );
+    const { pitch, rate } = computeEffectiveSpeechParams(profile, storySpeechRate);
+    const sampleText =
+      lang === 'en'
+        ? 'Hello little baby, Mommy and Daddy are reading a warm bedtime fairy tale for you.'
+        : 'Bé yêu ơi, hôm nay bố mẹ kể cho con nghe một câu chuyện cổ tích thật dịu dàng nhé.';
+    const utterance = new SpeechSynthesisUtterance(sampleText);
+    utterance.lang = lang === 'en' ? 'en-US' : 'vi-VN';
+    if (sysVoice) utterance.voice = sysVoice;
+    utterance.pitch = pitch;
+    utterance.rate = rate;
+    window.speechSynthesis.speak(utterance);
+  }, [availableSystemVoices, lang, manualSystemVoiceUri, selectedVoiceId, storySpeechRate]);
+
   const handleToggleSpeakStory = useCallback(
     (story: PrenatalStoryItem) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       if (speakingStoryId === story.id) {
-        window.speechSynthesis.cancel();
-        setSpeakingStoryId(null);
+        stopStorySpeech();
         return;
       }
-      window.speechSynthesis.cancel();
-      const title = lang === 'en' ? story.titleEn : story.titleVi;
-      const body = (lang === 'en' ? story.paragraphsEn : story.paragraphsVi).join(' ');
-      const moral = lang === 'en' ? story.moralEn : story.moralVi;
-      const utterance = new SpeechSynthesisUtterance(`${title}. ${body} ${moral}`);
-      utterance.lang = lang === 'en' ? 'en-US' : 'vi-VN';
-      utterance.rate = 0.92;
-      utterance.onend = () => setSpeakingStoryId(null);
-      utterance.onerror = () => setSpeakingStoryId(null);
-      setSpeakingStoryId(story.id);
-      window.speechSynthesis.speak(utterance);
+      startSpeakingStory(
+        story,
+        0,
+        selectedVoiceId,
+        storySpeechRate,
+        manualSystemVoiceUri
+      );
     },
-    [lang, speakingStoryId]
+    [
+      manualSystemVoiceUri,
+      selectedVoiceId,
+      speakingStoryId,
+      startSpeakingStory,
+      stopStorySpeech,
+      storySpeechRate,
+    ]
   );
 
   const storyCounts = useMemo(() => {
@@ -1185,7 +1395,123 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
               {/* Music Search & Genre Tabs */}
               <div className="space-y-2">
-                <div className="relative">
+                <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-2.5 shadow-2xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-[#E87A90]" />
+                    {tr(
+                      `Giọng đọc truyện (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
+                      `Reading Voices (${STORY_VOICE_PROFILES.length} styles) & Speed`
+                    )}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={handlePreviewVoice}
+                    className="px-2.5 py-1 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    {tr('Đọc thử giọng', 'Test voice')}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STORY_VOICE_PROFILES.map((voice) => {
+                    const selected = selectedVoiceId === voice.id;
+                    return (
+                      <button
+                        key={voice.id}
+                        type="button"
+                        onClick={() => handleSelectStoryVoice(voice.id)}
+                        className={`text-left px-2.5 py-1.5 rounded-xl border text-[11px] cursor-pointer transition ${
+                          selected
+                            ? 'bg-[#FDF0F3] border-[#E87A90] text-[#9E354D] font-bold shadow-2xs'
+                            : 'bg-[#FAF6F4] border-[#EFE2D3] text-[#5D4B52] hover:bg-white'
+                        }`}
+                      >
+                        <div className="truncate">{lang === 'en' ? voice.nameEn : voice.nameVi}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[11px] text-[#6E5C63] bg-[#FAF6F4] rounded-xl px-2.5 py-1.5">
+                  {lang === 'en'
+                    ? getVoiceProfileById(selectedVoiceId).descEn
+                    : getVoiceProfileById(selectedVoiceId).descVi}
+                </p>
+
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5D4B52]">
+                    <span>{tr('Tốc độ đọc:', 'Reading speed:')}</span>
+                    <span className="text-[#C48B5C] font-bold">{storySpeechRate.toFixed(2)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.5}
+                    step={0.05}
+                    value={storySpeechRate}
+                    onChange={(e) => handleChangeStoryRate(Number(e.target.value))}
+                    aria-label={tr('Điều chỉnh tốc độ đọc', 'Adjust reading speed')}
+                    className="w-full accent-[#E87A90] cursor-pointer"
+                  />
+                  <div className="flex flex-wrap gap-1">
+                    {STORY_SPEED_PRESETS.map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => handleChangeStoryRate(preset.value)}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition ${
+                          Math.abs(storySpeechRate - preset.value) < 0.03
+                            ? 'bg-[#C48B5C] text-white'
+                            : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                        }`}
+                      >
+                        {lang === 'en' ? preset.labelEn : preset.labelVi}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {availableSystemVoices.length > 0 && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <label className="text-[10px] font-semibold text-[#7A686E] shrink-0">
+                      {tr('Giọng thiết bị:', 'Device TTS:')}
+                    </label>
+                    <select
+                      value={manualSystemVoiceUri}
+                      onChange={(e) => {
+                        const uri = e.target.value;
+                        setManualSystemVoiceUri(uri);
+                        if (speakingStoryId) {
+                          const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+                          if (currentStory) {
+                            startSpeakingStory(
+                              currentStory,
+                              speakingParagraphIdx ?? 0,
+                              selectedVoiceId,
+                              storySpeechRate,
+                              uri
+                            );
+                          }
+                        }
+                      }}
+                      className="flex-1 min-w-0 px-2 py-1 rounded-xl border border-[#EFE2D3] bg-[#FAF6F4] text-[10px] text-[#3D3136]"
+                    >
+                      <option value="auto">
+                        {tr('Tự động khớp theo 10 giọng kể trên', 'Auto match to selected persona')}
+                      </option>
+                      {availableSystemVoices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
                   <Search className="w-4 h-4 text-[#9A878E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -1395,6 +1721,122 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
                     </span>
                   ))}
                 </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-3.5 border border-[#EFE2D3] space-y-2.5 shadow-2xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold text-[#3D3136] flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-[#E87A90]" />
+                    {tr(
+                      `Giọng đọc truyện (${STORY_VOICE_PROFILES.length} giọng) & Tốc độ`,
+                      `Reading Voices (${STORY_VOICE_PROFILES.length} styles) & Speed`
+                    )}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={handlePreviewVoice}
+                    className="px-2.5 py-1 rounded-xl bg-[#FDF0F3] hover:bg-[#FCE1E8] text-[#D65D76] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    {tr('Đọc thử giọng', 'Test voice')}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STORY_VOICE_PROFILES.map((voice) => {
+                    const selected = selectedVoiceId === voice.id;
+                    return (
+                      <button
+                        key={voice.id}
+                        type="button"
+                        onClick={() => handleSelectStoryVoice(voice.id)}
+                        className={`text-left px-2.5 py-1.5 rounded-xl border text-[11px] cursor-pointer transition ${
+                          selected
+                            ? 'bg-[#FDF0F3] border-[#E87A90] text-[#9E354D] font-bold shadow-2xs'
+                            : 'bg-[#FAF6F4] border-[#EFE2D3] text-[#5D4B52] hover:bg-white'
+                        }`}
+                      >
+                        <div className="truncate">{lang === 'en' ? voice.nameEn : voice.nameVi}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[11px] text-[#6E5C63] bg-[#FAF6F4] rounded-xl px-2.5 py-1.5">
+                  {lang === 'en'
+                    ? getVoiceProfileById(selectedVoiceId).descEn
+                    : getVoiceProfileById(selectedVoiceId).descVi}
+                </p>
+
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5D4B52]">
+                    <span>{tr('Tốc độ đọc:', 'Reading speed:')}</span>
+                    <span className="text-[#C48B5C] font-bold">{storySpeechRate.toFixed(2)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.5}
+                    step={0.05}
+                    value={storySpeechRate}
+                    onChange={(e) => handleChangeStoryRate(Number(e.target.value))}
+                    aria-label={tr('Điều chỉnh tốc độ đọc', 'Adjust reading speed')}
+                    className="w-full accent-[#E87A90] cursor-pointer"
+                  />
+                  <div className="flex flex-wrap gap-1">
+                    {STORY_SPEED_PRESETS.map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => handleChangeStoryRate(preset.value)}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition ${
+                          Math.abs(storySpeechRate - preset.value) < 0.03
+                            ? 'bg-[#C48B5C] text-white'
+                            : 'bg-[#FAF6F4] text-[#6E5C63] border border-[#EFE2D3]'
+                        }`}
+                      >
+                        {lang === 'en' ? preset.labelEn : preset.labelVi}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {availableSystemVoices.length > 0 && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <label className="text-[10px] font-semibold text-[#7A686E] shrink-0">
+                      {tr('Giọng thiết bị:', 'Device TTS:')}
+                    </label>
+                    <select
+                      value={manualSystemVoiceUri}
+                      onChange={(e) => {
+                        const uri = e.target.value;
+                        setManualSystemVoiceUri(uri);
+                        if (speakingStoryId) {
+                          const currentStory = PRENATAL_STORIES.find((s) => s.id === speakingStoryId);
+                          if (currentStory) {
+                            startSpeakingStory(
+                              currentStory,
+                              speakingParagraphIdx ?? 0,
+                              selectedVoiceId,
+                              storySpeechRate,
+                              uri
+                            );
+                          }
+                        }
+                      }}
+                      className="flex-1 min-w-0 px-2 py-1 rounded-xl border border-[#EFE2D3] bg-[#FAF6F4] text-[10px] text-[#3D3136]"
+                    >
+                      <option value="auto">
+                        {tr('Tự động khớp theo 10 giọng kể trên', 'Auto match to selected persona')}
+                      </option>
+                      {availableSystemVoices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="relative">
@@ -1624,16 +2066,24 @@ export const HandbookTab: React.FC<HandbookTabProps> = ({
 
                             <div className="space-y-2.5">
                               {(lang === 'en' ? story.paragraphsEn : story.paragraphsVi).map(
-                                (paragraph, idx) => (
-                                  <p
-                                    key={idx}
-                                    className={`${
-                                      storyFontLarge ? 'text-sm' : 'text-[13px]'
-                                    } text-[#3D3136] leading-relaxed`}
-                                  >
-                                    {paragraph}
-                                  </p>
-                                )
+                                (paragraph, idx) => {
+                                  const isReadingThisPara =
+                                    isSpeaking && speakingParagraphIdx === idx;
+                                  return (
+                                    <p
+                                      key={idx}
+                                      className={`${
+                                        storyFontLarge ? 'text-sm' : 'text-[13px]'
+                                      } leading-relaxed transition ${
+                                        isReadingThisPara
+                                          ? 'bg-[#FFF3E6] text-[#2F2327] px-2.5 py-1.5 rounded-xl border-l-2 border-[#E87A90] font-medium'
+                                          : 'text-[#3D3136]'
+                                      }`}
+                                    >
+                                      {paragraph}
+                                    </p>
+                                  );
+                                }
                               )}
                             </div>
 

@@ -4,7 +4,8 @@ import { PRENATAL_STORIES, STORY_SOURCES_SUMMARY } from './prenatalStoriesData';
 describe('prenatalStoriesData', () => {
   it('provides a rich collection of stories and attributed sources', () => {
     expect(STORY_SOURCES_SUMMARY.length).toBeGreaterThanOrEqual(5);
-    expect(PRENATAL_STORIES.length).toBeGreaterThanOrEqual(30);
+    expect(STORY_SOURCES_SUMMARY.some((s) => s.includes('truyencotich.top'))).toBe(true);
+    expect(PRENATAL_STORIES.length).toBeGreaterThanOrEqual(55);
 
     const ids = new Set(PRENATAL_STORIES.map((s) => s.id));
     expect(ids.size).toBe(PRENATAL_STORIES.length);

@@ -121,6 +121,7 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
   const [photoDate, setPhotoDate] = useState(() => formatLocalDate(new Date()));
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoFeedback, setPhotoFeedback] = useState('');
+  const [stagedPhotos, setStagedPhotos] = useState<{ id: string; dataUrl: string; caption: string }[]>([]);
   const [lightboxPhoto, setLightboxPhoto] = useState<{
     id: string;
     title: string;
@@ -133,6 +134,7 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
     category: 'mom_baby' | 'ultrasound' | 'family_moment';
   } | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const myDeviceId = useMemo(() => getOrCreateDeviceId(), []);
   const syncMembersRef = useRef(onSyncMembersFromRoom);
@@ -331,50 +333,80 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
   };
 
   const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
     setPhotoUploading(true);
     setPhotoFeedback('');
     try {
-      const dataUrl = await compressImageToDataUrl(file, 960, 0.78);
+      const processed: { id: string; dataUrl: string; caption: string }[] = [];
+      for (const file of files) {
+        const dataUrl = await compressImageToDataUrl(file, 960, 0.78);
+        processed.push({
+          id: `stage-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          dataUrl,
+          caption: photoTitle.trim(),
+        });
+      }
+      setStagedPhotos((prev) => [...prev, ...processed]);
+      setPhotoFeedback(
+        tr(
+          `Đã thêm ${processed.length} ảnh vào danh sách chờ. Bấm "Chụp ảnh" hoặc "Chọn nhiều ảnh" để thêm tiếp rồi bấm Lưu nhé!`,
+          `Added ${processed.length} photo(s) to queue. Add/capture more or tap Save!`
+        )
+      );
+    } catch {
+      setPhotoFeedback(
+        tr('Không thể xử lý một số ảnh vừa chọn. Vui lòng thử lại.', 'Unable to process selected photo(s).')
+      );
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
+  const handleSaveStagedPhotos = () => {
+    if (stagedPhotos.length === 0) return;
+    const baseTime = Date.now();
+    stagedPhotos.forEach((item, index) => {
+      const defaultTitle =
+        photoCategory === 'ultrasound'
+          ? tr(`Ảnh siêu âm tuần ${currentWeek ?? ''}`, `Week ${currentWeek ?? ''} Ultrasound`)
+          : photoCategory === 'family_moment'
+            ? tr('Khoảnh khắc gia đình', 'Family Moment')
+            : tr(
+                `Khoảnh khắc Mẹ & ${state.profile?.babyNickname || 'Bé'}`,
+                `Mom & ${state.profile?.babyNickname || 'Baby'}`
+              );
       const newPhoto: FamilyPhoto = {
-        id: `fphoto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title:
-          photoTitle.trim() ||
-          (photoCategory === 'ultrasound'
-            ? tr(`Ảnh siêu âm tuần ${currentWeek ?? ''}`, `Week ${currentWeek ?? ''} Ultrasound`)
-            : photoCategory === 'family_moment'
-              ? tr('Khoảnh khắc gia đình', 'Family Moment')
-              : tr(
-                  `Khoảnh khắc Mẹ & ${state.profile?.babyNickname || 'Bé'}`,
-                  `Mom & ${state.profile?.babyNickname || 'Baby'}`
-                )),
+        id: `fphoto-${baseTime}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        title: item.caption.trim() || photoTitle.trim() || defaultTitle,
         takenDate: photoDate || formatLocalDate(new Date()),
         week: currentWeek,
         uploaderName: state.profile?.momName || tr('Mẹ bầu', 'Mom'),
         uploaderRole: 'Mẹ bầu',
         uploaderDeviceId: myDeviceId,
         category: photoCategory,
-        dataUrl,
-        createdAt: new Date().toISOString(),
+        dataUrl: item.dataUrl,
+        createdAt: new Date(baseTime + index).toISOString(),
       };
       onAddFamilyPhoto(newPhoto);
-      setPhotoTitle('');
-      setShowPhotoUpload(false);
-      setPhotoFeedback(
-        activeRoomCode
-          ? tr('Đã lưu ảnh vào album & đồng bộ lên Phòng Gia Đình!', 'Photo saved and synced to Family Room!')
-          : tr('Đã lưu ảnh vào Thư viện Gia đình trên máy!', 'Photo saved to Family Gallery!')
-      );
-      window.setTimeout(() => setPhotoFeedback(''), 3000);
-    } catch {
-      setPhotoFeedback(
-        tr('Không thể xử lý ảnh vừa chọn. Vui lòng thử ảnh khác.', 'Unable to process this photo.')
-      );
-    } finally {
-      setPhotoUploading(false);
-    }
+    });
+    const savedCount = stagedPhotos.length;
+    setStagedPhotos([]);
+    setPhotoTitle('');
+    setShowPhotoUpload(false);
+    setPhotoFeedback(
+      activeRoomCode
+        ? tr(
+            `Đã lưu ${savedCount} ảnh vào album & đồng bộ lên Phòng Gia Đình!`,
+            `Saved ${savedCount} photo(s) and synced to Family Room!`
+          )
+        : tr(
+            `Đã lưu ${savedCount} ảnh vào Thư viện Gia đình trên máy!`,
+            `Saved ${savedCount} photo(s) to Family Gallery!`
+          )
+    );
+    window.setTimeout(() => setPhotoFeedback(''), 3500);
   };
 
   const combinedAlbum = useMemo(() => {
@@ -864,7 +896,7 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
               type="text"
               value={photoTitle}
               onChange={(e) => setPhotoTitle(e.target.value)}
-              placeholder={tr('Chú thích ảnh (VD: Bụng bầu tuần 24, Hai mẹ con dạo phố...)', 'Photo caption (e.g. Week 24 bump...)')}
+              placeholder={tr('Chú thích chung cho đợt ảnh (VD: Bụng bầu tuần 24, Hai mẹ con...)', 'Shared caption (e.g. Week 24 bump...)')}
               className="w-full px-3 py-2 rounded-xl border border-[#EFE0DC] bg-white text-xs"
             />
 
@@ -872,28 +904,109 @@ export const FamilyTab: React.FC<FamilyTabProps> = ({
               ref={photoInputRef}
               type="file"
               accept="image/*"
+              multiple
+              onChange={handlePhotoFileChange}
+              className="hidden"
+            />
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
               onChange={handlePhotoFileChange}
               className="hidden"
             />
 
-            <button
-              type="button"
-              disabled={photoUploading}
-              onClick={() => photoInputRef.current?.click()}
-              className="w-full py-2.5 rounded-xl bg-[#7BAE9B] hover:bg-[#699C89] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {photoUploading ? (
-                <>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={photoUploading}
+                onClick={() => photoInputRef.current?.click()}
+                className="py-2.5 px-2.5 rounded-xl bg-[#7BAE9B] hover:bg-[#699C89] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {photoUploading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  {tr('Đang nén & lưu ảnh...', 'Compressing & saving...')}
-                </>
-              ) : (
-                <>
-                  <Camera className="w-4 h-4" />
-                  {tr('Chọn từ Thư viện hoặc Chụp ảnh mới', 'Choose Photo or Take Picture')}
-                </>
-              )}
-            </button>
+                ) : (
+                  <Images className="w-4 h-4" />
+                )}
+                {tr('Chọn nhiều ảnh', 'Pick Multiple')}
+              </button>
+              <button
+                type="button"
+                disabled={photoUploading}
+                onClick={() => cameraInputRef.current?.click()}
+                className="py-2.5 px-2.5 rounded-xl bg-[#E87A90] hover:bg-[#DC667E] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                {tr('Chụp thêm ảnh', 'Take Photo')}
+              </button>
+            </div>
+
+            {stagedPhotos.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between text-[11px] font-bold text-[#5D4B52]">
+                  <span>
+                    {tr(
+                      `Danh sách chờ (${stagedPhotos.length} ảnh):`,
+                      `Queued (${stagedPhotos.length} photos):`
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStagedPhotos([])}
+                    className="text-[#C94A4A] hover:underline cursor-pointer"
+                  >
+                    {tr('Xóa hết', 'Clear all')}
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {stagedPhotos.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="relative rounded-xl overflow-hidden bg-white border border-[#EFE0DC]"
+                    >
+                      <img
+                        src={item.dataUrl}
+                        alt={`Staged ${idx + 1}`}
+                        className="w-full h-20 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStagedPhotos((prev) => prev.filter((p) => p.id !== item.id))
+                        }
+                        aria-label={tr('Bỏ ảnh này', 'Remove photo')}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      <input
+                        type="text"
+                        value={item.caption}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setStagedPhotos((prev) =>
+                            prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
+                          );
+                        }}
+                        placeholder={tr(`Ảnh #${idx + 1}`, `Photo #${idx + 1}`)}
+                        className="w-full px-1.5 py-1 text-[10px] border-t border-[#EFE0DC] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveStagedPhotos}
+                  className="w-full py-2.5 rounded-xl bg-[#3D3136] hover:bg-[#2A2024] text-white text-xs font-bold cursor-pointer"
+                >
+                  {tr(
+                    `Lưu tất cả ${stagedPhotos.length} ảnh vào Album`,
+                    `Save All ${stagedPhotos.length} Photos`
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

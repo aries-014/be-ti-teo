@@ -182,36 +182,41 @@ export const FamilySharedView: React.FC<FamilySharedViewProps> = ({
   };
 
   const handleRelativeUploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file || !roomCode || !joinedSession || !snapshot) return;
+    if (files.length === 0 || !roomCode || !joinedSession || !snapshot) return;
     setPhotoUploading(true);
     try {
       const gest = computeGestationalInfo(snapshot.inputMode, snapshot.referenceDate);
-      const dataUrl = await compressImageToDataUrl(file, 960, 0.78);
-      const photo: FamilyPhoto = {
-        id: `fphoto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title: tr(
-          `Ảnh từ ${joinedSession.memberName}`,
-          `Photo from ${joinedSession.memberName}`
-        ),
-        takenDate: formatLocalDate(new Date()),
-        week: gest.week,
-        uploaderName: joinedSession.memberName,
-        uploaderRole: joinedSession.memberRole,
-        uploaderDeviceId: myDeviceId,
-        category: 'family_moment',
-        dataUrl,
-        createdAt: new Date().toISOString(),
-      };
-      await uploadRoomPhoto(roomCode, photo);
+      const baseTime = Date.now();
+      const uploadedPhotos: Record<string, FamilyPhoto> = {};
+      for (let i = 0; i < files.length; i++) {
+        const dataUrl = await compressImageToDataUrl(files[i], 960, 0.78);
+        const photo: FamilyPhoto = {
+          id: `fphoto-${baseTime}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          title: tr(
+            `Ảnh từ ${joinedSession.memberName}`,
+            `Photo from ${joinedSession.memberName}`
+          ),
+          takenDate: formatLocalDate(new Date()),
+          week: gest.week,
+          uploaderName: joinedSession.memberName,
+          uploaderRole: joinedSession.memberRole,
+          uploaderDeviceId: myDeviceId,
+          category: 'family_moment',
+          dataUrl,
+          createdAt: new Date(baseTime + i).toISOString(),
+        };
+        await uploadRoomPhoto(roomCode, photo);
+        uploadedPhotos[photo.id] = photo;
+      }
       setLiveRoom((prev) =>
         prev
           ? {
               ...prev,
               photos: {
                 ...(prev.photos ?? {}),
-                [photo.id]: photo,
+                ...uploadedPhotos,
               },
             }
           : prev
@@ -413,6 +418,7 @@ export const FamilySharedView: React.FC<FamilySharedViewProps> = ({
                       ref={photoInputRef}
                       type="file"
                       accept="image/*"
+                      multiple
                       onChange={handleRelativeUploadPhoto}
                       className="hidden"
                     />

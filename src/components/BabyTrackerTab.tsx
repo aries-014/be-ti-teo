@@ -2,6 +2,7 @@
 import {
   Activity,
   AlertTriangle,
+  Camera,
   CheckCircle2,
   ChevronRight,
   Circle,
@@ -17,6 +18,7 @@ import {
   Trash2,
   TrendingUp,
   Undo2,
+  X,
 } from 'lucide-react';
 import { PRENATAL_EXERCISES } from '../data/exercisesData';
 import { ExerciseDetailView } from './ExerciseDetailView';
@@ -781,9 +783,10 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
   const [circumference, setCircumference] = useState('');
   const [fundalHeight, setFundalHeight] = useState('');
   const [notes, setNotes] = useState('');
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [photoDataUrls, setPhotoDataUrls] = useState<string[]>([]);
   const [error, setError] = useState('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const sortedAsc = useMemo(
     () => [...records].sort((a, b) => a.week - b.week || a.date.localeCompare(b.date)),
@@ -798,12 +801,15 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
       : null;
 
   const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
     try {
-      const compressed = await compressImageFile(file, 720, 0.78);
-      setPhotoDataUrl(compressed);
+      const nextUrls: string[] = [];
+      for (const file of files) {
+        nextUrls.push(await compressImageFile(file, 720, 0.78));
+      }
+      setPhotoDataUrls((prev) => [...prev, ...nextUrls]);
     } catch {
       setError('Không thể xử lý ảnh bụng bầu.');
     }
@@ -831,13 +837,14 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
       week: Math.round(wk),
       bellyCircumferenceCm: Number(circ.toFixed(1)),
       fundalHeightCm: fh,
-      photoDataUrl,
+      photoDataUrl: photoDataUrls[0],
+      photoDataUrls: photoDataUrls.length > 0 ? photoDataUrls : undefined,
       notes: notes.trim() || undefined,
     });
     setCircumference('');
     setFundalHeight('');
     setNotes('');
-    setPhotoDataUrl(undefined);
+    setPhotoDataUrls([]);
     setShowForm(false);
   };
 
@@ -932,23 +939,65 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
             ref={photoInputRef}
             type="file"
             accept="image/*"
+            multiple
+            onChange={handlePhotoPick}
+            className="hidden"
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
             onChange={handlePhotoPick}
             className="hidden"
           />
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="px-3 py-2 rounded-xl bg-[#FDF0F3] text-[#D65D76] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ImagePlus className="w-4 h-4" />
-              {photoDataUrl ? tr('Đổi ảnh bụng bầu', 'Change Photo') : tr('Thêm ảnh kỷ niệm', 'Add Bump Photo')}
-            </button>
-            {photoDataUrl && (
-              <span className="text-[11px] text-[#3F7A61] font-semibold">
-                {tr('✓ Đã chọn ảnh', '✓ Photo selected')}
-              </span>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="px-3 py-2 rounded-xl bg-[#FDF0F3] text-[#D65D76] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ImagePlus className="w-4 h-4" />
+                {photoDataUrls.length > 0
+                  ? tr(`+ Chọn thêm ảnh (${photoDataUrls.length})`, `+ Pick More (${photoDataUrls.length})`)
+                  : tr('Chọn nhiều ảnh kỷ niệm', 'Pick Bump Photos')}
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="px-3 py-2 rounded-xl bg-[#EFF7F3] text-[#3F7A61] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                {tr('Chụp thêm ảnh', 'Take Photo')}
+              </button>
+            </div>
+            {photoDataUrls.length > 0 && (
+              <div className="grid grid-cols-3 gap-2">
+                {photoDataUrls.map((url, idx) => (
+                  <div
+                    key={idx}
+                    className="relative rounded-xl overflow-hidden border border-[#F3E4E0] bg-[#FAF6F4]"
+                  >
+                    <img
+                      src={url}
+                      alt={tr(`Ảnh bụng bầu ${idx + 1}`, `Bump photo ${idx + 1}`)}
+                      className="w-full h-20 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPhotoDataUrls((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label={tr('Xóa ảnh này', 'Remove photo')}
+                      className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
@@ -1029,13 +1078,29 @@ const BellyGrowthView: React.FC<BellyGrowthViewProps> = ({
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              {rec.photoDataUrl && (
-                <img
-                  src={rec.photoDataUrl}
-                  alt={`Bụng bầu tuần ${rec.week}`}
-                  className="w-full h-40 object-cover rounded-2xl border border-[#F3E4E0]"
-                />
-              )}
+              {(() => {
+                const imgs =
+                  rec.photoDataUrls && rec.photoDataUrls.length > 0
+                    ? rec.photoDataUrls
+                    : rec.photoDataUrl
+                      ? [rec.photoDataUrl]
+                      : [];
+                if (imgs.length === 0) return null;
+                return (
+                  <div className={imgs.length > 1 ? 'grid grid-cols-2 gap-2' : ''}>
+                    {imgs.map((src, idx) => (
+                      <img
+                        key={idx}
+                        src={src}
+                        alt={`Bụng bầu tuần ${rec.week} - ${idx + 1}`}
+                        className={`w-full ${
+                          imgs.length > 1 ? 'h-32' : 'h-40'
+                        } object-cover rounded-2xl border border-[#F3E4E0]`}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
               {rec.notes && <p className="text-xs text-[#6E5C63]">{rec.notes}</p>}
             </div>
           ))
